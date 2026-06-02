@@ -20,6 +20,12 @@ Property
 	}
 }
 
+// Repository-only configurations load this file but not Malterlib_Core_Modules.MHeader, and must treat these modules as private too.
+Property.MalterlibPrivateModules =+ [
+	"Virtualization"
+	, "BuildAutomation"
+]
+
 // Turning MalterlibEnablePrivateModules off removes the private repositories from the build system, as dropping a module from
 // MalterlibModules does, so the next update stops until --reconcile-removed leaves or deletes their checkouts.
 %Repository MalterlibModules->Unique()->ForEach(&f_GetMalterlibSyncedModules)
