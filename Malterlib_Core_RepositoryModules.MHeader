@@ -20,6 +20,11 @@ Property
 	}
 }
 
+// Keep the list here because MalterlibRepoOnly.MOptionalHeader imports this file without importing Malterlib_Core_Modules.MHeader.
+Property.MalterlibPrivateModules =+ [
+	"BuildAutomation"
+]
+
 // Disabling private modules removes their repositories from this configuration. If mib reports a removed checkout on the next update,
 // use --reconcile-removed to tell mib whether to leave the checkout on disk or delete it.
 %Repository MalterlibModules->Unique()->ForEach(&f_GetMalterlibSyncedModules)

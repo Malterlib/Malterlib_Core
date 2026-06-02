@@ -13,6 +13,7 @@ Property
 
 Property.MalterlibOptionalModules =+ [
 	"BuildSystem"
+	, "BuildAutomation"
 	, "Cloud"
 	, "Develop"
 	, "Git"
