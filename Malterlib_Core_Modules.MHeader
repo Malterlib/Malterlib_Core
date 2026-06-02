@@ -23,6 +23,7 @@ Property.MalterlibOptionalModules =+ [
 	, "SQL"
 	, "Tool"
 	, "WebApp"
+	, "Virtualization"
 ]
 
 Property.MalterlibDefaultModules =+ [
