@@ -6,9 +6,23 @@ Import "Malterlib_Core_RepositoryCore.MHeader"
 Property
 {
 	MalterlibModules: [string] = []
+	MalterlibPrivateModules: [string] = [] // A private module syncs only if MalterlibModules selects it and MalterlibEnablePrivateModules is true.
+	MalterlibEnablePrivateModules: bool = false // Set this to true in User(Repository) to sync selected private modules. Syncing them requires repository read access.
+
+	f_GetMalterlibSyncedModules function(string _Name) [string] = []
+	f_GetMalterlibSyncedModules =+ _Name
+	{
+		|
+		{
+			MalterlibEnablePrivateModules true
+			!MalterlibPrivateModules->ContainsListElement(_Name) true
+		}
+	}
 }
 
-%Repository MalterlibModules->Unique()
+// Turning MalterlibEnablePrivateModules off removes the private repositories from the build system, as dropping a module from
+// MalterlibModules does, so the next update stops until --reconcile-removed leaves or deletes their checkouts.
+%Repository MalterlibModules->Unique()->ForEach(&f_GetMalterlibSyncedModules)
 {
 	!MalterlibUseGitRepo false
 	Property.MalterlibRepoName `Malterlib_@(this.Identity).git`
