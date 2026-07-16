@@ -6,9 +6,23 @@ Import "Malterlib_Core_RepositoryCore.MHeader"
 Property
 {
 	MalterlibModules: [string] = []
+	MalterlibPrivateModules: [string] = [] // The repository policy excludes these modules from the public list even when optional modules are enabled.
+	MalterlibEnablePrivateModules: bool = false // Set this to true in User(Repository) to sync private modules selected by MalterlibModules. You need read access to each repository.
+
+	f_GetMalterlibSyncedModules function(string _Name) [string] = []
+	f_GetMalterlibSyncedModules =+ _Name
+	{
+		|
+		{
+			MalterlibEnablePrivateModules true
+			!MalterlibPrivateModules->ContainsListElement(_Name) true
+		}
+	}
 }
 
-%Repository MalterlibModules->Unique()
+// Disabling private modules removes their repositories from this configuration. If mib reports a removed checkout on the next update,
+// use --reconcile-removed to tell mib whether to leave the checkout on disk or delete it.
+%Repository MalterlibModules->Unique()->ForEach(&f_GetMalterlibSyncedModules)
 {
 	!MalterlibUseGitRepo false
 	Property.MalterlibRepoName `Malterlib_@(this.Identity).git`
