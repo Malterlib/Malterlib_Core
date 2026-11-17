@@ -178,6 +178,26 @@ pre-commit hook, which refuses a commit whose added or changed lines are not for
 
 Fix what the hook reports instead of committing with `--no-verify`.
 
+#### Responding to Malterlib clang-tidy reports
+
+Before changing code for a `malterlib-<name>` report, read
+`External/llvm-project/clang-tools-extra/docs/clang-tidy/checks/malterlib/<name>.rst`.
+The documentation explains what the check can infer.
+`External/llvm-project/clang-tools-extra/docs/clang-tidy/MalterlibOptionsFile.rst` describes the shared options.
+
+Fix any defect the check found. If the code is correct, don't restructure it, copy data, slow it down or switch to
+`TCUnsafeFuture` just to silence the check.
+
+- Use an annotation from `Mib/Core/TidyAnnotations` when the check needs information about a particular declaration.
+  For example, `DMibKeepsArgument` tells the check that a function keeps a pointer, reference or view after returning.
+- Use `Malterlib/Core/ClangTidyOptions.yaml` for guarantees that hold across all matching declarations. For example,
+  `SafeCallees` matches unqualified function and type names. A type name can match an overloaded operator call or
+  object initialization, including aggregate initialization. Before adding a name, verify that every use the entry
+  marks safe keeps the closure alive until the callback finishes.
+- If neither approach can express why the code is correct, put
+  `// NOLINTNEXTLINE(malterlib-<name>): <why the code is correct>` above the line. Report the limitation to the
+  Malterlib organization in Favro. Include the check name, a minimal example and the reason the code is correct.
+
 ### Sub-Repositories
 A checkout is a tree of Git repositories that `mib` manages: the root, which is Malterlib itself or a product built on it,
 and the sub-repositories in `Malterlib/*`, `External/*` and `Binaries/*`, plus whatever a product adds. Run Git in the
