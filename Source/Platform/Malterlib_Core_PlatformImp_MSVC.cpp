@@ -4388,11 +4388,20 @@ void *NSys::NFile::fg_Open(CStrNonTracked const &_FileName, NMib::NFile::EFileOp
 	return fg_OpenHelper<CWStrNonTracked, CStrNonTracked>(_FileName, _OpenFlags, _Attributes);
 }
 
+// If CloseHandle fails, this function throws and leaves the wrapper alive with its handle cleared. A call after that exception only frees the wrapper.
 void NSys::NFile::fg_Close(void *_pFile)
 {
-	if (!CloseHandle(((CWin32File *)_pFile)->m_pFile))
-		DMibErrorFile((CStr::CFormat("Windows returned an error from CloseHandle: {}") << NMib::NPlatform::fg_Win32_GetLastErrorStr()).f_GetStr());
-	((CWin32File *)_pFile)->f_Delete();
+	CWin32File *pFile = (CWin32File *)_pFile;
+
+	if (pFile->m_pFile != INVALID_HANDLE_VALUE)
+	{
+		// CFile::f_Close calls again after a failed close and relies on the handle being cleared before CloseHandle.
+		// Code that sets HANDLE_FLAG_PROTECT_FROM_CLOSE on a handle owned by CFile must close it after CloseHandle fails here.
+		if (!CloseHandle(fg_Exchange(pFile->m_pFile, INVALID_HANDLE_VALUE)))
+			DMibErrorFile((CStr::CFormat("Windows returned an error from CloseHandle: {}") << NMib::NPlatform::fg_Win32_GetLastErrorStr()).f_GetStr());
+	}
+
+	pFile->f_Delete();
 }
 
 CMibFilePos NMib::NSys::NFile::fg_GetSize(NMib::NStr::CStr const &_FileName)
