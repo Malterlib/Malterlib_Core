@@ -1113,13 +1113,17 @@ void *NSys::NFile::fg_GetOSFile(void *_pFile)
 	return (void *)(umint)((CPOSIXFile *)_pFile)->m_BSDFile;
 }
 
+// Clear the stored descriptor before close because its number can already belong to another file when close reports an error.
+// If close fails, this function throws and leaves the wrapper alive. A call after that exception only frees the wrapper.
 void NSys::NFile::fg_Close(void *_pFile)
 {
 	CPOSIXFile *pFile = (CPOSIXFile *)_pFile;
 
-	int ErrNo = close(pFile->m_BSDFile);
-	if (ErrNo)
-		DMibErrorFile(NPlatform::fg_FormatErrno(CStrNonTracked::CFormat("close('{}') when closing file") << pFile->f_GetFileName(), errno));
+	if (pFile->m_BSDFile >= 0)
+	{
+		if (close(fg_Exchange(pFile->m_BSDFile, -1)))
+			DMibErrorFile(NPlatform::fg_FormatErrno(CStrNonTracked::CFormat("close('{}') when closing file") << pFile->f_GetFileName(), errno));
+	}
 
 	pFile->f_Delete();
 }
