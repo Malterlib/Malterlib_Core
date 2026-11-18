@@ -33,6 +33,8 @@
 //   makes keeps it, and uses it where the object is used or destroyed.
 // DMibSetByOwnClass: a pointer or reference member that only points where the constructors and member functions of its class point
 //   it. Without it, what such a member points to can't be told.
+// DMibSetInConstructor: a member that only the constructors and the destructor of its class change, like a const member. A coroutine
+//   of an actor that holds it by value may then keep a reference into it across a suspension. Other functions use it only as const.
 // DMibKeepsThis: an owner parameter of a member function that owns the object the function runs on. Without it, an owner parameter
 //   doesn't keep the object alive. On a member function: its result owns the object the function runs on.
 // DMibDistinct: a parameter that refers to, and owns, no object any other parameter of the function refers to or owns, nor the object
@@ -53,6 +55,7 @@
 #	define DMibRunsGivenFunction [[clang::annotate("malterlib-runs-given-function")]]
 #	define DMibKeepsArgument [[clang::annotate("malterlib-keeps-argument")]]
 #	define DMibSetByOwnClass [[clang::annotate("malterlib-set-by-own-class")]]
+#	define DMibSetInConstructor [[clang::annotate("malterlib-set-in-constructor")]]
 #	define DMibKeepsThis [[clang::annotate("malterlib-keeps-this")]]
 #	define DMibDistinct [[clang::annotate("malterlib-distinct")]]
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
@@ -69,6 +72,7 @@
 #	define DMibRunsGivenFunction
 #	define DMibKeepsArgument
 #	define DMibSetByOwnClass
+#	define DMibSetInConstructor
 #	define DMibKeepsThis
 #	define DMibDistinct
 #	define DMibReturnsNew
