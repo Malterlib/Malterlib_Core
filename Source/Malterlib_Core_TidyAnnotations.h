@@ -38,6 +38,8 @@
 //   it. Without it, what such a member points to can't be told.
 // DMibSetInConstructor: a member that only the constructors and the destructor of its class change, like a const member. A coroutine
 //   of an actor that holds it by value may then keep a reference into it across a suspension. Other functions use it only as const.
+//   Verified as const would be: not followed are a cast that takes const away, ending it or making it again in place, and writing
+//   its bytes.
 // DMibKeepsThis: an owner parameter of a member function that owns the object the function runs on. Without it, an owner parameter
 //   doesn't keep the object alive. On a member function: its result owns the object the function runs on.
 // DMibDistinct: a parameter that refers to, and owns, no object any other parameter of the function refers to or owns, nor the object
