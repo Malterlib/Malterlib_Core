@@ -49,6 +49,11 @@
 // DMibStaticStorage: a pointer or reference parameter, member or variable, or a function of its result, that points or refers to
 //   what is null or has static storage duration. Coroutines may then keep it across suspensions. Verified function by function
 //   against declarations: only null, the address of a static object, a string literal, or a value declared so may flow into it.
+// DMibReturnsThreadLocal: a function whose result, by reference, pointer or view, is data of the thread that calls it, whatever it
+//   is given. The thread-local checks then know what its callers get from its declaration. Verified function by function against
+//   declarations: each return gives a thread_local variable, what a function declared so gives, or a part of those.
+// DMibReturnsGivenThreadLocal: a function whose result is thread-local data of the thread its arguments name, not the caller's,
+//   like fg_SystemThreadLocal(_ThreadID). Verified the same way: each return gives what a function declared so gives, or a part of it.
 // DMibKeepsThis: an owner parameter of a member function that owns the object the function runs on. Without it, an owner parameter
 //   doesn't keep the object alive. On a member function: its result owns the object the function runs on.
 // DMibDistinct: a parameter that refers to, and owns, no object any other parameter of the function refers to or owns, nor the object
@@ -73,6 +78,8 @@
 #	define DMibSetInConstructor [[clang::annotate("malterlib-set-in-constructor")]]
 #	define DMibStaticStorage [[clang::annotate("malterlib-static-storage")]]
 #	define DMibKeepsGivenFunction [[clang::annotate("malterlib-keeps-given-function")]]
+#	define DMibReturnsThreadLocal [[clang::annotate("malterlib-returns-thread-local")]]
+#	define DMibReturnsGivenThreadLocal [[clang::annotate("malterlib-returns-given-thread-local")]]
 #	define DMibKeepsThis [[clang::annotate("malterlib-keeps-this")]]
 #	define DMibDistinct [[clang::annotate("malterlib-distinct")]]
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
@@ -93,6 +100,8 @@
 #	define DMibSetInConstructor
 #	define DMibStaticStorage
 #	define DMibKeepsGivenFunction
+#	define DMibReturnsThreadLocal
+#	define DMibReturnsGivenThreadLocal
 #	define DMibKeepsThis
 #	define DMibDistinct
 #	define DMibReturnsNew
