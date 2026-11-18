@@ -6710,7 +6710,7 @@ namespace
 }
 
 template <typename tf_CWinStr, typename tf_CErrorStr, typename tf_CStr>
-void fg_CreateDirectoryHelper(tf_CStr const &_FileDirectory)
+void fg_CreateDirectoryHelper(tf_CStr const &_FileDirectory, EFileAttrib _Attributes = EFileAttrib_None, EFileAttrib _ParentAttributes = EFileAttrib_None)
 {
 	// CreateDirectoryW has a special 248 character limit...
 	tf_CWinStr NewPath = NFile::NPlatform::fg_ConvertToWindowsPath<tf_CWinStr, tf_CWinStr>(_FileDirectory, true, -1, false);
@@ -6745,7 +6745,28 @@ void fg_CreateDirectoryHelper(tf_CStr const &_FileDirectory)
 
 		if (!fg_DirectoryExists(Current))
 		{
-			if (!CreateDirectoryW(Current, nullptr))
+			NMib::NPlatform::CUnixPermissionsSecurity Security;
+			SECURITY_ATTRIBUTES SecurityAttributes{sizeof(SecurityAttributes), nullptr, FALSE};
+			EFileAttrib Attributes = pCurrentPath ? _ParentAttributes : _Attributes;
+			if ((Attributes & EFileAttrib_UnixAttributesValid) && NMib::NPlatform::g_bUnixPermissions)
+			{
+				if (DWORD Error = Security.f_CreateForNew(Current, Attributes, true))
+				{
+					DMibErrorFile
+						(
+							(
+								typename tf_CErrorStr::CFormat("Could not build the initial DACL for '{}'. Windows reported error {}")
+								<< Current
+								<< NMib::NPlatform::fg_Win32_GetLastErrorStr(Error)
+							)
+							.f_GetStr()
+						)
+					;
+				}
+				SecurityAttributes.lpSecurityDescriptor = &Security.m_Descriptor;
+			}
+
+			if (!CreateDirectoryW(Current, SecurityAttributes.lpSecurityDescriptor ? &SecurityAttributes : nullptr))
 			{
 				DWORD Error = GetLastError();
 				if (Error == ERROR_ALREADY_EXISTS)
@@ -6765,6 +6786,25 @@ void fg_CreateDirectoryHelper(tf_CStr const &_FileDirectory)
 					;
 				}
 			}
+			else if (SecurityAttributes.lpSecurityDescriptor)
+			{
+				// A server can assign another group than the one the access control list was built for.
+				NMib::NPlatform::CUnixPermissionsFile Directory;
+				constexpr DWORD c_Access = READ_CONTROL | FILE_READ_ATTRIBUTES | WRITE_DAC;
+				DWORD Error = Directory.f_Open(Current, c_Access, NMib::NPlatform::CUnixPermissionsFile::EFollow::mc_None);
+				if (Error)
+					Error = NMib::NPlatform::fg_UnixPermissions_HasPermissions(Current, true) ? Error : ERROR_SUCCESS; // A link can have replaced the directory.
+				else if (!Security.f_IsAppliedTo(Directory, Attributes))
+					Error = NMib::NPlatform::fg_UnixPermissions_Set(Directory, Current, Attributes, NMib::NPlatform::EUnixPermissionsLink::mc_None);
+
+				if (Error)
+				{
+					// A retry would take the directory as it is.
+					Directory.f_Close();
+					RemoveDirectoryW(Current);
+					fg_CheckSetPermissions<tf_CErrorStr>(Current, Error);
+				}
+			}
 		}
 		if (!pCurrentPath)
 			break;
@@ -6781,6 +6821,16 @@ void NSys::NFile::fg_CreateDirectory(CStr const &_FileDirectory)
 void NSys::NFile::fg_CreateDirectory(CStrNonTracked const &_FileDirectory)
 {
 	fg_CreateDirectoryHelper<CWStrNonTracked, CStrNonTracked>(_FileDirectory);
+}
+
+// Check the parent mode even if all parents exist, as on POSIX. Directories created without a mode inherit the permissions of their parent.
+void NSys::NFile::fg_CreateDirectory(CStr const &_FileDirectory, NMib::NFile::EFileAttrib _Attributes, NMib::NFile::EFileAttrib _ParentAttributes)
+{
+	constexpr EFileAttrib c_OwnerAccess = EFileAttrib_UserWrite | EFileAttrib_UserExecute;
+	if (NMib::NPlatform::g_bUnixPermissions && (_ParentAttributes & EFileAttrib_UnixAttributesValid) && (_ParentAttributes & c_OwnerAccess) != c_OwnerAccess)
+		DMibErrorFile(CStr::CFormat("The parent directory mode for '{}' must grant the owner write and search permissions") << _FileDirectory);
+
+	fg_CreateDirectoryHelper<CWStr, CStr>(_FileDirectory, _Attributes, _ParentAttributes);
 }
 
 void NSys::NFile::fg_DeleteDirectory(CStr const &_File);

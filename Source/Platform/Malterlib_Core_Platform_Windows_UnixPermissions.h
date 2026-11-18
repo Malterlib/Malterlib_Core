@@ -68,7 +68,7 @@ namespace NMib::NPlatform
 	// File creation can precede memory manager initialization, so the ACL must fit inline.
 	struct CUnixPermissionsSecurity
 	{
-		DWORD f_CreateForNew(ch16 const *_pPath, NFile::EFileAttrib _Attributes);
+		DWORD f_CreateForNew(ch16 const *_pPath, NFile::EFileAttrib _Attributes, bool _bDirectory = false);
 		bool f_IsAppliedTo(CUnixPermissionsFile const &_File, NFile::EFileAttrib _Attributes) const;
 
 		SECURITY_DESCRIPTOR m_Descriptor;
@@ -88,6 +88,7 @@ namespace NMib::NPlatform
 		, mc_Native   // Change the native link itself instead of its target
 	};
 
+	bool fg_UnixPermissions_HasPermissions(ch16 const *_pPath, bool _bOnLink);
 	DWORD fg_UnixPermissions_Set(ch16 const *_pPath, NFile::EFileAttrib _Attributes, EUnixPermissionsLink _Link = EUnixPermissionsLink::mc_None, HANDLE _pOpenFile = nullptr);
 	DWORD fg_UnixPermissions_Set(CUnixPermissionsFile &_File, ch16 const *_pPath, NFile::EFileAttrib _Attributes, EUnixPermissionsLink _Link);
 	DWORD fg_UnixPermissions_SetMode(ch16 const *_pPath, NFile::EFileAttrib _Attributes, bool _bOnLink, NFile::EFileAttrib _LinkFlags = NFile::EFileAttrib_None, HANDLE _pOpenFile = nullptr);

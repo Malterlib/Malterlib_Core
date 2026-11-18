@@ -38,6 +38,9 @@ If the security descriptor is unavailable there, Malterlib can report `0777` and
 
 ## Directories and recursive changes
 
+`CFile::fs_CreateDirectory` can take a mode for the new directory and one for its missing parents. Without them, new
+directories inherit the permissions of their parent.
+
 Changing a directory's permissions can affect children that inherit them. **Children with a protected DACL keep
 their own grants**, even after a move into a private directory on the same volume. Set directory modes first,
 then reapply child modes.

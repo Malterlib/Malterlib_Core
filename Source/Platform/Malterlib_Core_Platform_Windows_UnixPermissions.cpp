@@ -1196,7 +1196,7 @@ namespace NMib::NPlatform
 	}
 
 	// An elevated token may name Administrators as owner. Using the interactive user would give that user control of the ACL.
-	DWORD CUnixPermissionsSecurity::f_CreateForNew(ch16 const *_pPath, EFileAttrib _Attributes)
+	DWORD CUnixPermissionsSecurity::f_CreateForNew(ch16 const *_pPath, EFileAttrib _Attributes, bool _bDirectory)
 	{
 		HANDLE pToken = GetCurrentThreadEffectiveToken(); // Pseudo-handle. Do not close it.
 		alignas(void *) uint8 OwnerData[sizeof(TOKEN_OWNER) + SECURITY_MAX_SID_SIZE];
@@ -1218,7 +1218,7 @@ namespace NMib::NPlatform
 		if (!nCharacters || nCharacters >= gc_MaxPath || !Reachable.f_ReadParent(Path, pGroup, Directory) || !Directory.f_GetPath(m_Directory, gc_OpenedPath))
 			m_Directory[0] = 0;
 
-		EObject Object = fg_GetObject(fg_UnixPermissions_LinkFromFlags(_Attributes), 0);
+		EObject Object = _bDirectory ? EObject::mc_Directory : fg_GetObject(fg_UnixPermissions_LinkFromFlags(_Attributes), 0);
 		bool bRemote = Directory.m_pFile != INVALID_HANDLE_VALUE ? Directory.f_IsRemote() : fg_PathIsRemote(_pPath);
 		return fg_Create(*this, fg_UnixPermissions_ToMode(_Attributes), Reachable, Object, fg_GetUser(bRemote, pOwner), pGroup);
 	}
@@ -1247,6 +1247,12 @@ namespace NMib::NPlatform
 			--nPath;
 
 		return nPath == nDirectory + 1 && CompareStringOrdinal(Path, int(nDirectory), m_Directory, int(nDirectory), FALSE) == CSTR_EQUAL;
+	}
+
+	// Whether the file system of the path stores permissions, also if the file cannot be opened. With _bOnLink the last component is not followed.
+	bool fg_UnixPermissions_HasPermissions(ch16 const *_pPath, bool _bOnLink)
+	{
+		return fg_PathHasPermissions(_pPath, _bOnLink);
 	}
 
 	DWORD fg_UnixPermissions_Set(ch16 const *_pPath, EFileAttrib _Attributes, EUnixPermissionsLink _Link, HANDLE _pOpenFile)
