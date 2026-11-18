@@ -13,7 +13,8 @@
 //   them with a fresh key. A coroutine may then keep a reference to an entry across a suspension, with a guard of the phases alive.
 // DMibActorEntriesOf(Member): a collection member that holds entries of Member, a DMibActorEntries member of the same object, like
 //   an intrusive free list of the entries a pool owns; or a pointer member, or a pointer or reference parameter of a member function,
-//   that points to one. What is taken from it is then kept as an entry of Member, and only entries of Member, or null, are put in it.
+//   that points to one, or a member function of its result. What is taken from it is then kept as an entry of Member. Verified
+//   function by function against declarations: only null, a lookup into Member, or a value declared so is put in it.
 // DMibActorPhase(Phases...): a function that only runs in one of the phases. Overrides inherit it.
 // DMibActorPhaseEntry(Phase): sets the flag of the phase, then runs it.
 // DMibActorPhaseFlag(Phase): the flag of the phase, or what returns it.
@@ -37,16 +38,17 @@
 // DMibSetByOwnClass: a pointer or reference member that only points where the constructors and member functions of its class point
 //   it. Without it, what such a member points to can't be told.
 // DMibSetInConstructor: a member that only the constructors and the destructor of its class change, like a const member. A coroutine
-//   of an actor that holds it by value may then keep a reference into it across a suspension. Other functions use it only as const.
-//   Verified as const would be: not followed are a cast that takes const away, ending it or making it again in place, and writing
-//   its bytes.
+//   of an actor that holds it by value may then keep a reference into it across a suspension. Verified function by function against
+//   declarations, as const would be: elsewhere it is only given to what takes it by value or as const, or to a const member
+//   function or one with a declared const twin; a cast that takes const away, ending or remaking it and writing its bytes aren't
+//   followed.
 // DMibKeepsGivenFunction: a function, constructor or operator (also on a class, for its constructors and operators) that keeps
-//   the callable it is given alive for as long as what it starts from it runs, or only runs it on an actor. Verified where its
-//   body is seen: the callable is only given on to what is declared so, or held by value in a coroutine frame while what it
-//   started is awaited there.
+//   the callable it is given alive for as long as what it starts from it runs, or only runs it on an actor. Verified in its own
+//   body against declarations: the callable is only given on to what is declared so, or held by value in a coroutine frame while
+//   what it started is awaited there.
 // DMibStaticStorage: a pointer or reference parameter, member or variable, or a function of its result, that points or refers to
-//   what is null or has static storage duration. Coroutines may then keep it across suspensions. Verified where the translation
-//   unit gives it a value; not followed are a cast that takes const away and what a call that can't be seen does.
+//   what is null or has static storage duration. Coroutines may then keep it across suspensions. Verified function by function
+//   against declarations: only null, the address of a static object, a string literal, or a value declared so may flow into it.
 // DMibKeepsThis: an owner parameter of a member function that owns the object the function runs on. Without it, an owner parameter
 //   doesn't keep the object alive. On a member function: its result owns the object the function runs on.
 // DMibDistinct: a parameter that refers to, and owns, no object any other parameter of the function refers to or owns, nor the object
