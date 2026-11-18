@@ -11,6 +11,9 @@
 //
 // DMibActorEntries(Phases...): the entries of a collection are only removed in the phases, and with Owner by the call that added
 //   them with a fresh key. A coroutine may then keep a reference to an entry across a suspension, with a guard of the phases alive.
+// DMibActorEntriesOf(Member): a collection member that holds entries of Member, a DMibActorEntries member of the same object, like
+//   an intrusive free list of the entries a pool owns; or a pointer member, or a pointer or reference parameter of a member function,
+//   that points to one. What is taken from it is then kept as an entry of Member, and only entries of Member, or null, are put in it.
 // DMibActorPhase(Phases...): a function that only runs in one of the phases. Overrides inherit it.
 // DMibActorPhaseEntry(Phase): sets the flag of the phase, then runs it.
 // DMibActorPhaseFlag(Phase): the flag of the phase, or what returns it.
@@ -44,6 +47,7 @@
 
 #if defined(__clang__)
 #	define DMibActorEntries(...) [[clang::annotate("malterlib-actor-entries", #__VA_ARGS__)]]
+#	define DMibActorEntriesOf(d_Member) [[clang::annotate("malterlib-actor-entries-of", #d_Member)]]
 #	define DMibActorPhase(...) [[clang::annotate("malterlib-actor-phase", #__VA_ARGS__)]]
 #	define DMibActorPhaseEntry(...) [[clang::annotate("malterlib-actor-phase-entry", #__VA_ARGS__)]]
 #	define DMibActorPhaseFlag(...) [[clang::annotate("malterlib-actor-phase-flag", #__VA_ARGS__)]]
@@ -61,6 +65,7 @@
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
 #else
 #	define DMibActorEntries(...)
+#	define DMibActorEntriesOf(d_Member)
 #	define DMibActorPhase(...)
 #	define DMibActorPhaseEntry(...)
 #	define DMibActorPhaseFlag(...)
