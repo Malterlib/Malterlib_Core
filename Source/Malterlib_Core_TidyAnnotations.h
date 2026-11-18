@@ -40,6 +40,10 @@
 //   of an actor that holds it by value may then keep a reference into it across a suspension. Other functions use it only as const.
 //   Verified as const would be: not followed are a cast that takes const away, ending it or making it again in place, and writing
 //   its bytes.
+// DMibKeepsGivenFunction: a function, constructor or operator (also on a class, for its constructors and operators) that keeps
+//   the callable it is given alive for as long as what it starts from it runs, or only runs it on an actor. Verified where its
+//   body is seen: the callable is only given on to what is declared so, or held by value in a coroutine frame while what it
+//   started is awaited there.
 // DMibStaticStorage: a pointer or reference parameter, member or variable, or a function of its result, that points or refers to
 //   what is null or has static storage duration. Coroutines may then keep it across suspensions. Verified where the translation
 //   unit gives it a value; not followed are a cast that takes const away and what a call that can't be seen does.
@@ -66,6 +70,7 @@
 #	define DMibSetByOwnClass [[clang::annotate("malterlib-set-by-own-class")]]
 #	define DMibSetInConstructor [[clang::annotate("malterlib-set-in-constructor")]]
 #	define DMibStaticStorage [[clang::annotate("malterlib-static-storage")]]
+#	define DMibKeepsGivenFunction [[clang::annotate("malterlib-keeps-given-function")]]
 #	define DMibKeepsThis [[clang::annotate("malterlib-keeps-this")]]
 #	define DMibDistinct [[clang::annotate("malterlib-distinct")]]
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
@@ -85,6 +90,7 @@
 #	define DMibSetByOwnClass
 #	define DMibSetInConstructor
 #	define DMibStaticStorage
+#	define DMibKeepsGivenFunction
 #	define DMibKeepsThis
 #	define DMibDistinct
 #	define DMibReturnsNew
