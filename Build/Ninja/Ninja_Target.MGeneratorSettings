@@ -568,6 +568,82 @@ GeneratorSetting
 	f_GetCompileDependencies function(string _Dependency) [string] = []
 	f_GetCompileDependencies =+ &GeneratorSetting.MaybeGetCompileDependency->GetProperty(_Dependency)
 
+	// Follow build dependencies for generated files. Ninja handles runtime dependencies as validations.
+	MaybeGetGeneratedDependency: one_of(string, [string]) = []
+	MaybeGetGeneratedDependency `Generated @(Dependency.Name)`
+	{
+		&
+		{
+			|
+			{
+				!Dependency.IndirectEvaluated true
+				Dependency.IndirectOrdered true
+			}
+			Dependency.Type ""
+			!Dependency.Stage "Runtime"
+			!Dependency.Stage "None"
+		}
+	}
+
+	f_GetGeneratedDependencies function(string _Dependency) [string] = []
+	f_GetGeneratedDependencies =+ &GeneratorSetting.MaybeGetGeneratedDependency->GetProperty(_Dependency)
+
+	MaybeGetCompileAfterGeneratedDependency: one_of(string, [string]) = []
+	MaybeGetCompileAfterGeneratedDependency `Generated @(Dependency.Name)`
+	{
+		&
+		{
+			|
+			{
+				!Dependency.IndirectEvaluated true
+				Dependency.IndirectOrdered true
+			}
+			Dependency.CompileAfterGenerated true
+			Dependency.Type ""
+			!Dependency.Stage "Runtime"
+			// At stage None, wait for generated files only if the target links the dependency.
+			|
+			{
+				!Dependency.Stage "None"
+				Dependency.Link true
+			}
+		}
+	}
+
+	f_GetCompileAfterGeneratedDependencies function(string _Dependency) [string] = []
+	f_GetCompileAfterGeneratedDependencies =+ &GeneratorSetting.MaybeGetCompileAfterGeneratedDependency->GetProperty(_Dependency)
+
+	f_GetGeneratedOutputs function(string _File) [string] = []
+	f_GetGeneratedOutputs =+ &Compile.GeneratedOutputs->GetProperty(_File)
+
+	f_GetCompileTypeGeneratedOutputs function(string _CompileType) [string] = []
+	f_GetCompileTypeGeneratedOutputs =+ Target:Target.AllFiles_@(_CompileType)->ForEach(&GeneratorSetting.f_GetGeneratedOutputs)
+
+	// For a target without a link step, the post-build script can contain an imported CMake custom
+	// target's commands. Its outputs must be ready before dependent targets compile.
+	Ninja_TargetGeneratedScriptOutputs: [string] = Target:Target.PreBuildScriptOutputs
+	Ninja_TargetGeneratedScriptOutputs [Target:Target.PreBuildScriptOutputs..., Target:Target.PostBuildScriptOutputs...]
+	{
+		!TargetIsLinkable true
+	}
+
+	Target #<OtherRules> =+ {
+		TargetGenerated: {
+			Positions: []
+			, Rule: {
+				phony: true
+			}
+			, Build: {
+				outputs: [GeneratorSetting.TargetPhony_Generated]
+				, order_dependencies: [
+					GeneratedOutputsCompileTypes->ForEach(&GeneratorSetting.f_GetCompileTypeGeneratedOutputs)...
+					, GeneratorSetting.Ninja_TargetGeneratedScriptOutputs...
+					, Target:Target.Dependencies->ForEach(&GeneratorSetting.f_GetGeneratedDependencies)...
+				]
+			}
+		}
+	}
+
 	Target #<OtherRules> =+ {
 		TargetCompileDependencies: {
 			Positions: []
@@ -576,7 +652,10 @@ GeneratorSetting
 			}
 			, Build: {
 				outputs: [GeneratorSetting.TargetPhony_CompileDependencies]
-				, order_dependencies: Target:Target.PreBuildScriptOutputs
+				, order_dependencies: [
+					Target:Target.PreBuildScriptOutputs...
+					, Target:Target.Dependencies->ForEach(&GeneratorSetting.f_GetCompileAfterGeneratedDependencies)...
+				]
 			}
 		}
 	}

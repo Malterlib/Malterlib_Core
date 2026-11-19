@@ -49,6 +49,20 @@ Compile
 	}
 
 	BuildDisabled: bool = false
+
+	// List only outputs produced by this file's Ninja rule. A file can inherit custom output settings
+	// from its group or from another configuration.
+	GeneratedOutputs: [string] = []
+}
+
+Property
+{
+	// To avoid scanning every file, list each compile type that provides GeneratedOutputs, including types that use
+	// GenericCustom. Each must declare Target.AllFiles_<Type> and GeneratorSetting.Target_AllFiles_<Type>.
+	// Files without a compile type are skipped.
+	GeneratedOutputsCompileTypes: [string] = []
+	GeneratedOutputsCompileTypes =+ "Custom"
+	GeneratedOutputsCompileTypes =+ "MalterlibFS"
 }
 
 GeneratorSetting
@@ -228,6 +242,7 @@ Compile
 		!Compile.Disabled true
 	}
 
+	GeneratedOutputs =+ (Compile.Custom_Outputs || [])
 	LinkerInputs =+ (Compile.Custom_Outputs || [])->ForEach(&f_GetObjectOutputs)
 	PostBuildImplicitInputs =+ (Compile.Custom_Outputs || [])
 	{

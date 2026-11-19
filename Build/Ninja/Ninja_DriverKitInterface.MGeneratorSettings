@@ -55,6 +55,16 @@ Compile
 	IIG_HeaderOutput: string = Target.IntermediateDirectory / `@(this.Identity->GetFileNoExt()).h`
 	IIG_ImplOutput: string = Target.IntermediateDirectory / `@(this.Identity->GetFileNoExt()).iig.cpp`
 	DepFileName Target.IntermediateDirectory / `@(this.Identity->GetFileNoExt()).iig.d`
+
+	GeneratedOutputs =+ [Compile.IIG_HeaderOutput, Compile.IIG_ImplOutput]
+	{
+		&
+		{
+			PlatformFamily "macOS"
+			!Compile.Disabled true
+			!Compile.BuildDisabled true
+		}
+	}
 }
 
 GeneratorSetting
@@ -194,4 +204,9 @@ Property
 	!!Target.DriverType "DriverKit"
 
 	AllCompileTypeDependencies =+ "DriverKitInterface"
+}
+
+Property
+{
+	GeneratedOutputsCompileTypes =+ "DriverKitInterface"
 }
