@@ -49,6 +49,25 @@ Compile
 	}
 
 	BuildDisabled: bool = false
+
+	// The files that the build statement of the file generates for other compiles, as the outputs of a custom file. A compile type
+	// adds them where it gives them to its rule as outputs, so that what waits for generated files only waits for those that a
+	// rule writes: a file can have the settings of another compile type than its own, as the outputs of a custom command from its
+	// group or for another configuration.
+	GeneratedOutputs: [string] = []
+}
+
+Property
+{
+	// The compile types whose files can have GeneratedOutputs: Custom, those of the generic compile type GenericCustom, and
+	// DriverKitInterface. A target only looks through the files of these types for its generated files, as looking through all its
+	// files is slow, so a compile type that gives its files GeneratedOutputs, also through a file that sets the generic compile type
+	// GenericCustom, must add itself here, and declare Target.AllFiles_<Type> with its GeneratorSetting Target_AllFiles_<Type>, as the
+	// Qt types do, or what compiles after the generated files of its target doesn't wait for its outputs. A file without a compile
+	// type isn't looked through.
+	GeneratedOutputsCompileTypes: [string] = []
+	GeneratedOutputsCompileTypes =+ "Custom"
+	GeneratedOutputsCompileTypes =+ "MalterlibFS"
 }
 
 GeneratorSetting
@@ -228,6 +247,7 @@ Compile
 		!Compile.Disabled true
 	}
 
+	GeneratedOutputs =+ (Compile.Custom_Outputs || [])
 	LinkerInputs =+ (Compile.Custom_Outputs || [])->ForEach(&f_GetObjectOutputs)
 	PostBuildImplicitInputs =+ (Compile.Custom_Outputs || [])
 	{
