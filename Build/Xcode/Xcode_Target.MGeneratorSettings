@@ -350,6 +350,34 @@ GeneratorSetting
 		}
 	}
 
+	// Xcode does not guarantee that a build phase runs before the link. Run the script from the link or archive wrapper.
+	Target_PreLinkScript =+ {}
+	Target_PreLinkScript =+ {
+		XCConfigs: {
+			"MALTERLIB_LINK_LD": LinkLinkerFile
+			, "MALTERLIB_LINK_LDPLUSPLUS": LinkLinkerPlusPlusFile
+		}
+	}
+	{
+		&
+		{
+			Target.HasPreLinkScript true
+			!Target.Type "StaticLibrary"
+		}
+	}
+	Target_PreLinkScript =+ {
+		XCConfigs: {
+			"MALTERLIB_LINK_LIBTOOL": LinkLibToolFile
+		}
+	}
+	{
+		&
+		{
+			Target.HasPreLinkScript true
+			Target.Type "StaticLibrary"
+		}
+	}
+
 	f_ExtractLibraryDependencies function(string _ExternalDependency) [one_of([string], string)] = []
 
 	f_FlagOrAbsolute function(string _Library) string
@@ -1174,6 +1202,12 @@ GeneratorSetting
 			"PreBuildScriptOutputs": Target.PreBuildScriptOutputs
 		}
 	}
+
+	// The wrapper records these in the link dependency info when Xcode provides it.
+	Target_PreLinkScriptInputs =+ {}
+	Target_PreLinkScriptOutputs =+ {}
+	Target_HasPreLinkScript =+ {}
+	Target_CMakePostBuildOnLinkedFile =+ {}
 
 	Target_CodeCoverageMapping =+ {
 		XCConfigs: {

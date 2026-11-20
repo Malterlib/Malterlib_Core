@@ -5404,6 +5404,23 @@ Compile
 			Executable true
 		}
 	}
+	// Write the stamp so it has the same timestamp precision as the link output on Windows. Using touch
+	// can make the stamp newer than the linked file and trigger another link.
+	// Run the script in a subshell so a successful exit still lets the wrapper write the stamp.
+	%GenerateFile "PreLink"
+	{
+		!!Target:Target.HasPreLinkScript true
+
+		GenerateFile
+		{
+			Group `@(Platform) @(Architecture) @(FullConfiguration)`
+			Name GeneratedDirectory / "PreLink.sh"
+			Contents `set -eo pipefail\n(\n@(Target:Target.PreLinkScript)\n)\necho > @(Target:Target.PreLinkStampFile->EscapeBash())\n`
+			UnixLineEnds true
+			UnicodeBOM false
+			Executable true
+		}
+	}
 	%GenerateFile "PostBuild"
 	{
 		GenerateFile
@@ -5418,14 +5435,103 @@ Compile
 	}
 }
 
+%Group "~Automatic/LinkScripts"
+{
+	%GenerateFile "LinkLinker"
+	{
+		&
+		{
+			GeneratorFamily "Xcode"
+			Target:Target.HasPreLinkScript true
+			!Target:Target.Type "StaticLibrary"
+		}
+
+		GenerateFile
+		{
+			Group `@(Platform) @(Architecture) @(FullConfiguration)`
+			Name LinkLinkerFile
+			Contents `@(LinkToolPreamble)`\
+					 `Tool=@(LinkCompiler->EscapeBash())\n`\
+					 `@(LinkToolEnvironment)`\
+					 `@(LinkToolBefore)`\
+					 `"$Tool" "$@@"\n`\
+					 `@(LinkToolAfter)`
+			UnixLineEnds true
+			UnicodeBOM false
+			Executable true
+		}
+	}
+	%GenerateFile "LinkLinkerPlusPlus"
+	{
+		&
+		{
+			GeneratorFamily "Xcode"
+			Target:Target.HasPreLinkScript true
+			!Target:Target.Type "StaticLibrary"
+		}
+
+		GenerateFile
+		{
+			Group `@(Platform) @(Architecture) @(FullConfiguration)`
+			Name LinkLinkerPlusPlusFile
+			Contents `@(LinkToolPreamble)`\
+					 `Tool=@(LinkCompilerPlusPlus->EscapeBash())\n`\
+					 `@(LinkToolEnvironment)`\
+					 `@(LinkToolBefore)`\
+					 `"$Tool" "$@@"\n`\
+					 `@(LinkToolAfter)`
+			UnixLineEnds true
+			UnicodeBOM false
+			Executable true
+		}
+	}
+	%GenerateFile "LinkLibTool"
+	{
+		&
+		{
+			GeneratorFamily "Xcode"
+			Target:Target.HasPreLinkScript true
+			Target:Target.Type "StaticLibrary"
+		}
+
+		GenerateFile
+		{
+			Group `@(Platform) @(Architecture) @(FullConfiguration)`
+			Name LinkLibToolFile
+			Contents `@(LinkToolPreamble)`\
+					 `Tool=@((Target:Target.PlatformToolsetLibTool ?? "libtool")->EscapeBash())\n`\
+					 `@(LinkToolEnvironment)`\
+					 `@(LinkToolBefore)`\
+					 `"$Tool" "$@@"\n`\
+					 `@(LinkToolAfter)`
+			UnixLineEnds true
+			UnicodeBOM false
+			Executable true
+		}
+	}
+}
+
 Target
 {
 	!!GeneratorFamily "Ninja"
 
 	PostBuildScriptFile: string? = GeneratedDirectory / "PostBuild.sh"
 	PreBuildScriptFile: string? = GeneratedDirectory / "PreBuild.sh"
+	PreLinkScriptFile: string? = GeneratedDirectory / "PreLink.sh"
+	PreLinkStampFile: string? = `@(Target.IntermediateDirectory)PreLink.stamp`
 
 	ExtraGroups =+ "~Automatic/BuildScripts"
+}
+
+Target
+{
+	&
+	{
+		GeneratorFamily "Xcode"
+		Target.HasPreLinkScript true
+	}
+
+	ExtraGroups =+ "~Automatic/LinkScripts"
 }
 
 %Group "~Automatic/Utility Build"
@@ -5819,6 +5925,72 @@ Property
 	}
 
 	PreBuildOutputFile: string = `@(Target.IntermediateDirectory)PreBuildOutput.h`
+
+	LinkLinkerFile: string = GeneratedDirectory / "LinkLinker.sh"
+	LinkLinkerPlusPlusFile: string = GeneratedDirectory / "LinkLinkerPlusPlus.sh"
+	LinkLibToolFile: string = GeneratedDirectory / "LinkLibTool.sh"
+	LinkToolPreamble: string = `#!/bin/bash\n`\
+							   `set -eo pipefail\n`
+	// Resolve the linker using Xcode's PATH. Apply target-specific exports only inside the pre-link subshell.
+	LinkToolEnvironment: string = `Tool=$(command -v -- "$Tool") || { echo "error: $Tool, which links, is missing" >&2; exit 1; }\n`
+	LinkToolScriptEnvironment: string = `export PATH=@(Target:Target.ToolPath->Join(":")->EscapeBash()):"$PATH"\n`\
+										`@(Target:Target.ExportScriptEnvironmentContents ?? "")`
+	// Run the script only on invocations with an output. Xcode also calls the tools to query their versions.
+	// A subshell keeps a successful script exit from skipping the link. A script failure stops the wrapper.
+	LinkToolBefore: string = `Link=false\n`\
+							 `DependencyInfo=""\n`\
+							 `Previous=""\n`\
+							 `for Argument in "$@@"; do\n`\
+							 `	if [ "$Argument" = "-o" ]; then\n`\
+							 `		Link=true\n`\
+							 `	fi\n`\
+							 `	if [ "$Previous" = "-dependency_info" ]; then\n`\
+							 `		DependencyInfo=$Argument\n`\
+							 `	fi\n`\
+							 `	if [ "$Argument" != "-Xlinker" ]; then\n`\
+							 `		Previous=$Argument\n`\
+							 `	fi\n`\
+							 `done\n`\
+							 `if [ "$Link" = true ]; then\n`\
+							 `	for Input in @(EscapeBash(Target:Target.PreLinkScriptInputs...)); do\n`\
+							 `		if [ ! -e "$Input" ]; then\n`\
+							 `			echo "error: The input of the pre-link script is missing: $Input" >&2\n`\
+							 `			exit 1\n`\
+							 `		fi\n`\
+							 `	done\n`\
+							 `	(\n`\
+							 `@(LinkToolScriptEnvironment)\n`\
+							 `@(Target:Target.PreLinkScript)\n`\
+							 `	)\n`\
+							 `fi\n`
+	// Record the wrapper and the pre-link inputs in Xcode's link dependency info so changes trigger a relink.
+	// Record generated files as outputs. Listing them as inputs would trigger a relink whenever the script rewrites them.
+	// A missing output by itself does not trigger a relink in Xcode.
+	LinkToolAfter: string = `if [ "$Link" = true ] && [ -n "$DependencyInfo" ]; then\n`\
+							`	for File in "$0" @(EscapeBash(Target:Target.PreLinkScriptInputs...)); do\n`\
+							`		printf '\\x10%s\\0' "$File" >> "$DependencyInfo"\n`\
+							`	done\n`\
+							`	for File in @(EscapeBash(Target:Target.PreLinkScriptOutputs...)); do\n`\
+							`		printf '\\x40%s\\0' "$File" >> "$DependencyInfo"\n`\
+							`	done\n`\
+							`fi\n`
+	LinkCompiler: string = Target:Target.PlatformToolsetCompiler ?? "clang"
+	// MTool serves as both the C and C++ linker driver.
+	LinkCompilerPlusPlus: string = (LinkCompiler->GetFileNoExt() == "MTool") ? LinkCompiler : `@(LinkCompiler)++`
+}
+
+// Set HasPreLinkScript with PreLinkScript. The generator needs the flag before it can resolve
+// any dependency paths used by the script.
+Target
+{
+	PreLinkScript: string = ""
+	PreLinkScriptInputs: [string] = []
+	PreLinkScriptOutputs: [string] = []
+	HasPreLinkScript: bool = false
+
+	// Use the unsigned linker output for CMake POST_BUILD. Leave this off if the command must run
+	// the executable on a system that requires signing.
+	CMakePostBuildOnLinkedFile: bool = false
 }
 
 Target
@@ -6218,6 +6390,8 @@ Property
 
 Property
 {
+	MalterlibPostBuildScript_First: string? // Runs on the linker output before it is copied to its final path.
+	MalterlibPostBuildScript_Signed: string? // Runs after signing at the final path, before deployment.
 	MalterlibPostBuildScript_Last: string?
 	MalterlibTestDeployPath: string?
 	MalterlibExtraPostBuildScript: string?
@@ -6351,6 +6525,11 @@ Target
 			PlatformType "Unix"
 			GeneratorFamily "Ninja"
 		}
+	}
+
+	PostBuildScript =+ MalterlibPostBuildScript_First
+	{
+		!MalterlibPostBuildScript_First undefined
 	}
 
 	PostBuildScript =+ "env\r\n"
@@ -6762,6 +6941,11 @@ Target
 			MalterlibDriverSigning true
 			!MalterlibDriverINFFile undefined
 		}
+	}
+
+	PostBuildScript =+ MalterlibPostBuildScript_Signed
+	{
+		!MalterlibPostBuildScript_Signed undefined
 	}
 
 	PostBuildScript =+	`echo Deploy Symbols:\r\n`\
