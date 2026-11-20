@@ -1585,6 +1585,32 @@ void NSys::NFile::fg_SetAttributes(NMib::NStr::CStr const &_Filename, NMib::NFil
 #endif
 }
 
+#ifdef DPlatformFamily_Linux
+// O_PATH with O_NOFOLLOW lets us inspect the last path component itself. Once we rule out a symbolic link, chmod through /proc/self/fd
+// acts on the entry we inspected even if another process replaces the entry at _pPath.
+static bool fsg_ChangeModeOnLinkThroughProcFS(char const *_pPath, mode_t _Mode)
+{
+	int iFile = open(_pPath, O_PATH | O_NOFOLLOW | O_CLOEXEC);
+	if (iFile < 0)
+		return false;
+
+	auto CloseFile = g_OnScopeExit / [&]
+		{
+			close(iFile);
+		}
+	;
+
+	struct stat Stats;
+	if (fstat(iFile, &Stats))
+		return false;
+
+	if (S_ISLNK(Stats.st_mode))
+		return false;
+
+	return chmod(CStr(CStr::CFormat("/proc/self/fd/{}") << iFile), _Mode) == 0;
+}
+#endif
+
 void NSys::NFile::fg_SetAttributesOnLink(NMib::NStr::CStr const &_Filename, NMib::NFile::EFileAttrib _Attributes)
 {
 	struct stat Stats;
@@ -1603,7 +1629,17 @@ void NSys::NFile::fg_SetAttributesOnLink(NMib::NStr::CStr const &_Filename, NMib
 		if (Mode != Stats.st_mode)
 		{
 			if (lchmod(Filename, Mode))
-				DMibErrorFile(NPlatform::fg_FormatErrno(CStr::CFormat("chmod('{}') when setting file attributes") << Filename, errno));
+			{
+				int ErrNo = errno;
+#ifdef DPlatformFamily_Linux
+				// A seccomp filter can deny the fchmodat2 call inside lchmod while allowing chmod. If the attempt through procfs also fails,
+				// report the original EPERM because the caller may lack permission to change the mode.
+				if (ErrNo == EPERM && fsg_ChangeModeOnLinkThroughProcFS(Filename, Mode))
+					ErrNo = 0;
+#endif
+				if (ErrNo)
+					DMibErrorFile(NPlatform::fg_FormatErrno(CStr::CFormat("chmod('{}') when setting file attributes") << Filename, ErrNo));
+			}
 		}
 	}
 

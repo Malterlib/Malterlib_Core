@@ -1293,8 +1293,9 @@ auto CPOSIXSocketContext::f_Listen
 	if (AddressType == ENetAddressType_Unix)
 	{
 		auto &UnixAddress = BindAddress.f_GetUnix();
+		// Another process can replace the socket after bind. Never follow a symbolic link in the last component when setting permissions.
 		if (UnixAddress.m_Permissions)
-			NMib::NFile::CFile::fs_SetAttributes(UnixAddress.f_GetPath(), UnixAddress.m_Permissions | NFile::EFileAttrib_UnixAttributesValid);
+			NMib::NFile::CFile::fs_SetAttributesOnLink(UnixAddress.f_GetPath(), UnixAddress.m_Permissions | NFile::EFileAttrib_UnixAttributesValid);
 	}
 
 	Result = listen(FileDescriptor, SOMAXCONN);
@@ -1401,13 +1402,24 @@ auto CPOSIXSocketContext::f_ListenDatagram
 		DMibErrorNet(NMib::NPlatform::fg_FormatErrno("bind (listen)", Error));
 	}
 
+	// Keep the permission error if unlink also fails. Callers must reserve the path for one listener because preparing a second
+	// listener removes the first socket's directory entry.
+	auto CleanupBound = g_OnScopeExit / [&]
+		{
+			if (AddressType == ENetAddressType_Unix)
+				unlink(_Address.f_GetUnix().f_GetPath());
+		}
+	;
+
 	if (AddressType == ENetAddressType_Unix)
 	{
 		auto &UnixAddress = _Address.f_GetUnix();
+		// Another process can replace the socket after bind. Never follow a symbolic link in the last component when setting permissions.
 		if (UnixAddress.m_Permissions)
-			NMib::NFile::CFile::fs_SetAttributes(UnixAddress.f_GetPath(), UnixAddress.m_Permissions | NFile::EFileAttrib_UnixAttributesValid);
+			NMib::NFile::CFile::fs_SetAttributesOnLink(UnixAddress.f_GetPath(), UnixAddress.m_Permissions | NFile::EFileAttrib_UnixAttributesValid);
 	}
 
+	CleanupBound.f_Clear();
 	Cleanup.f_Clear();
 
 	auto pSocket = fp_CreateSocket(FileDescriptor, EPOSIXSocketMode_Datagram, EPOSIXSocketEvent_Read | EPOSIXSocketEvent_Write, fg_Move(_fOnStateChange));
