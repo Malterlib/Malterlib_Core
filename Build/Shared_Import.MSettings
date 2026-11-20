@@ -153,6 +153,8 @@ Import
 	]
 	// Visual Studio needs CMake's .rule files to check whether custom target commands are up to date.
 	CMake_CacheIncludePatterns =+ ["*/CMakeFiles/*.rule"]
+	// Malterlib uses CMake's generated Info.plist to assemble the imported application bundle.
+	CMake_CacheIncludePatterns =+ ["*.app/Contents/Info.plist"]
 
 	CMake_ExcludeFromHash =+ `@@(@((MToolCMakePath)->EJSONToString())->MakeAbsolute())`->EJSONToString()
 	CMake_ExcludeFromHash =+ `@@(@((MToolCMakePath)->EJSONToString())->MakeAbsolute()->EscapeHost())`->EJSONToString()
