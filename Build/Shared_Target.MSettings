@@ -5912,7 +5912,7 @@ Property
 		&
 		{
 			!Dependency.IndirectEvaluated true
-			Dependency.Stage "Compile"
+			Dependency.StageEvaluated "Compile"
 		}
 	}
 

@@ -327,7 +327,7 @@ GeneratorSetting
 	{
 		&
 		{
-			Dependency.Link true
+			Dependency.LinkEvaluated true
 			!Dependency.IndirectEvaluated true
 			Dependency.ObjectLibrary true
 		}
@@ -348,7 +348,7 @@ GeneratorSetting
 	{
 		&
 		{
-			Dependency.Link true
+			Dependency.LinkEvaluated true
 			!Dependency.IndirectEvaluated true
 			Dependency.Type ""
 			!Dependency.ObjectLibrary true
@@ -364,7 +364,7 @@ GeneratorSetting
 	{
 		&
 		{
-			Dependency.Link true
+			Dependency.LinkEvaluated true
 			!Dependency.IndirectEvaluated true
 			Dependency.Type ""
 			!Dependency.ObjectLibrary true
@@ -381,7 +381,7 @@ GeneratorSetting
 	{
 		&
 		{
-			Dependency.Link true
+			Dependency.LinkEvaluated true
 			!Dependency.IndirectEvaluated true
 			Dependency.Type ""
 			!Dependency.ObjectLibrary true
@@ -507,9 +507,9 @@ GeneratorSetting
 			|
 			{
 				!Dependency.IndirectEvaluated true
-				Dependency.IndirectOrdered true
+				Dependency.IndirectOrderedEvaluated true
 			}
-			Dependency.Stage "Link"
+			Dependency.StageEvaluated "Link"
 			Dependency.Type ""
 		}
 	}
@@ -570,9 +570,9 @@ GeneratorSetting
 			|
 			{
 				!Dependency.IndirectEvaluated true
-				Dependency.IndirectOrdered true
+				Dependency.IndirectOrderedEvaluated true
 			}
-			Dependency.Stage "Runtime"
+			Dependency.StageEvaluated "Runtime"
 			Dependency.Type ""
 		}
 	}
@@ -601,9 +601,9 @@ GeneratorSetting
 			|
 			{
 				!Dependency.IndirectEvaluated true
-				Dependency.IndirectOrdered true
+				Dependency.IndirectOrderedEvaluated true
 			}
-			Dependency.Stage "Compile"
+			Dependency.StageEvaluated "Compile"
 			Dependency.Type ""
 		}
 	}
@@ -611,7 +611,8 @@ GeneratorSetting
 	f_GetCompileDependencies function(string _Dependency) [string] = []
 	f_GetCompileDependencies =+ &GeneratorSetting.MaybeGetCompileDependency->GetProperty(_Dependency)
 
-	// Follow build dependencies for generated files. Ninja handles runtime dependencies as validations.
+	// Follow runtime dependencies for generated files only when CompileAfterGenerated is set.
+	// Ninja otherwise handles runtime dependencies as validations.
 	MaybeGetGeneratedDependency: one_of(string, [string]) = []
 	MaybeGetGeneratedDependency `Generated @(Dependency.Name)`
 	{
@@ -620,11 +621,15 @@ GeneratorSetting
 			|
 			{
 				!Dependency.IndirectEvaluated true
-				Dependency.IndirectOrdered true
+				Dependency.IndirectOrderedEvaluated true
+			}
+			|
+			{
+				!Dependency.StageEvaluated "Runtime"
+				Dependency.CompileAfterGeneratedEvaluated true
 			}
 			Dependency.Type ""
-			!Dependency.Stage "Runtime"
-			!Dependency.Stage "None"
+			Dependency.OrderedEvaluated true
 		}
 	}
 
@@ -639,17 +644,11 @@ GeneratorSetting
 			|
 			{
 				!Dependency.IndirectEvaluated true
-				Dependency.IndirectOrdered true
+				Dependency.IndirectOrderedEvaluated true
 			}
-			Dependency.CompileAfterGenerated true
+			Dependency.CompileAfterGeneratedEvaluated true
 			Dependency.Type ""
-			!Dependency.Stage "Runtime"
-			// At stage None, wait for generated files only if the target links the dependency.
-			|
-			{
-				!Dependency.Stage "None"
-				Dependency.Link true
-			}
+			Dependency.OrderedEvaluated true
 		}
 	}
 

@@ -20,6 +20,11 @@ GeneratorSetting
 	Dependency_CompileAfterGenerated {}
 	Dependency_IndirectOrderedEvaluated {}
 	Dependency_IndirectEvaluated {}
+	Dependency_Ordered {}
+	Dependency_StageEvaluated {}
+	Dependency_LinkEvaluated {}
+	Dependency_CompileAfterGeneratedEvaluated {}
+	Dependency_OrderedEvaluated {}
 
 	Dependency_Type {
 		VSSettings: {
