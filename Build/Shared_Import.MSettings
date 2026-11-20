@@ -151,6 +151,8 @@ Import
 		, "*/compile_commands.json"
 		, "*/.ninja_build_lock*"
 	]
+	// Visual Studio needs CMake's .rule files to check whether custom target commands are up to date.
+	CMake_CacheIncludePatterns =+ ["*/CMakeFiles/*.rule"]
 
 	CMake_ExcludeFromHash =+ `@@(@((MToolCMakePath)->EJSONToString())->MakeAbsolute())`->EJSONToString()
 	CMake_ExcludeFromHash =+ `@@(@((MToolCMakePath)->EJSONToString())->MakeAbsolute()->EscapeHost())`->EJSONToString()
