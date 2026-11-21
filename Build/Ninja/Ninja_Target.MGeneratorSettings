@@ -1721,6 +1721,7 @@ GeneratorSetting
 		]
 	)
 
+	// These version flags are specific to the Darwin linker.
 	Target_CompatibilityVersion =+ GeneratorSetting.f_SetSharedFlags(
 		[
 			{
@@ -1730,7 +1731,11 @@ GeneratorSetting
 		]
 	)
 	{
-		!!Target.Type "SharedDynamicLibrary"
+		&
+		{
+			Target.Type "SharedDynamicLibrary"
+			PlatformIsDarwin true
+		}
 	}
 
 	Target_CurrentVersion =+ GeneratorSetting.f_SetSharedFlags(
@@ -1742,17 +1747,29 @@ GeneratorSetting
 		]
 	)
 	{
-		!!Target.Type "SharedDynamicLibrary"
+		&
+		{
+			Target.Type "SharedDynamicLibrary"
+			PlatformIsDarwin true
+		}
 	}
 
 	Target_CompatibilityVersion =+ {}
 	{
-		!Target.Type "SharedDynamicLibrary"
+		|
+		{
+			!Target.Type "SharedDynamicLibrary"
+			!PlatformIsDarwin true
+		}
 	}
 
 	Target_CurrentVersion =+ {}
 	{
-		!Target.Type "SharedDynamicLibrary"
+		|
+		{
+			!Target.Type "SharedDynamicLibrary"
+			!PlatformIsDarwin true
+		}
 	}
 
 	Target_PostBuildScriptInputs =+ {}
