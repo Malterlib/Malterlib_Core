@@ -43,6 +43,9 @@ if [[ "$NumCPUs" != "" ]]; then
 	NinjaCommandArgs="$NinjaCommandArgs -j $NumCPUs"
 fi
 
+# Split MalterlibNinjaArgs on whitespace. Quotes and shell metacharacters are passed literally.
+read -r -d "" -a NinjaExtraArgs <<< "$MalterlibNinjaArgs" || true
+
 # A build that another build runs, as of host tools, waits whatever these say: ninja tells from NINJA_BUILD_LOCK_CHAIN
 if [[ "$MalterlibBuildLocking" == "true" ]]; then
 	if [[ "$MalterlibBuildLockWait" == "true" ]]; then
@@ -54,13 +57,13 @@ if [[ "$MalterlibBuildLocking" == "true" ]]; then
 	fi
 fi
 
-echo ninja -C "$NinjaBuildDir" $NinjaCommandArgs "Build All"
+echo ninja -C "$NinjaBuildDir" $NinjaCommandArgs ${NinjaExtraArgs[@]+"${NinjaExtraArgs[@]}"} "Build All"
 
 StartTimeMs=$(date +%s%N)
 StartTimeMs=${StartTimeMs%??????}
 
 set +e
-ninja -C "$NinjaBuildDir" $NinjaCommandArgs "Build All"
+ninja -C "$NinjaBuildDir" $NinjaCommandArgs ${NinjaExtraArgs[@]+"${NinjaExtraArgs[@]}"} "Build All"
 NinjaExitCode=$?
 set -e
 
