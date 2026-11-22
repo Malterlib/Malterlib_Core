@@ -589,6 +589,9 @@ State the constraint directly and as briefly as possible. Prefer present-tense e
 the code must have its current shape. Use `// ` for ordinary Malterlib comments, aligned with the code,
 and continue multiline explanations with `//`.
 
+Write plain, complete sentences. A maintainer should understand the comment from the code beside it
+without knowing the history of the change. Avoid shorthand and make clear what each pronoun refers to.
+
 For example, this excerpt from
 `Malterlib/Concurrency/Source/Actor/Malterlib_Concurrency_AsyncGeneratorPrivate.hpp` explains how
 the coroutine can become invalid. The condition alone does not convey those causes.
