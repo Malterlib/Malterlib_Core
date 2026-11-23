@@ -1481,14 +1481,21 @@ static NFile::CUniqueFileIdentifier fsg_GetUnixListenFileIdentity(HANDLE _pFile)
 	return Identity;
 }
 
-// Concurrent listener teardown can remove the stale file first; absence is success.
+// Another listener may remove the path while we inspect or delete it. If the path is already gone, cleanup has succeeded.
 static void fsg_DeleteStaleUnixListenFile(NStr::CStr const &_Path)
 {
-	if (!NFile::CFile::fs_FileExists(_Path))
-		return;
-
 	try
 	{
+		if (!NFile::CFile::fs_FileExists(_Path))
+			return;
+
+		// On Windows, fs_DeleteFile can remove an empty directory. The file API reports reparse points as links and can also
+		// supply the link flag through attribute emulation. The attribute check and deletion look up the path separately,
+		// so the check cannot protect a directory that appears between those calls.
+		NFile::EFileAttrib Attributes = NFile::CFile::fs_GetAttributesOnLink(_Path);
+		if ((Attributes & NFile::EFileAttrib_Directory) && !(Attributes & NFile::EFileAttrib_Link))
+			DMibErrorFile(NStr::CStr::CFormat("Cannot listen on Unix socket '{}' because the path names a directory") << _Path);
+
 		NFile::CFile::fs_DeleteFile(_Path);
 	}
 	catch (NFile::CExceptionFile const &)
