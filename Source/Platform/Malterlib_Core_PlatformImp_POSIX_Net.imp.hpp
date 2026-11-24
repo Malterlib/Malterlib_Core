@@ -1910,6 +1910,20 @@ static ENetAddressType fg_AddressTypeOfDescriptor(int _FD)
 CPOSIXSocket *CPOSIXSocketContext::f_InheritHandle2(void *_pOSSocket, NMib::NFunction::TCFunctionMovable<void (NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
 {
 	int FileDescriptor = int(aint(_pOSSocket));
+
+	// Reads and writes must stay non-blocking even when another API supplies a blocking descriptor. Ownership transfers on entry, so close
+	// the descriptor if making it non-blocking fails. Descriptors that share the open file description share O_NONBLOCK, so the caller
+	// must not keep using a duplicate of the descriptor.
+	{
+		int Flags;
+		if ((Flags = fcntl(FileDescriptor, F_GETFL)) == -1 || fcntl(FileDescriptor, F_SETFL, Flags | O_NONBLOCK) == -1)
+		{
+			int Error = errno;
+			close(FileDescriptor);
+			DMibErrorNet(NMib::NPlatform::fg_FormatErrno("fcntl (inherit set non blocking)", Error));
+		}
+	}
+
 	auto *pSocket = fp_CreateSocket(FileDescriptor, EPOSIXSocketMode_Connect, EPOSIXSocketEvent_Read | EPOSIXSocketEvent_Write, fg_Move(_fOnStateChange), true);
 
 	// Query the inherited descriptor's family before applying TCP-only options.
