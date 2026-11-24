@@ -23,6 +23,17 @@ auto CPOSIXSocketContext::f_PrepareResolveAddress(NStr::CStr const &_Address, NS
 
 		return pAddress.f_Detach();
 	}
+	else if (_Address.f_StartsWith("VSOCK:"))
+	{
+		// As the UNIX: prefix does, the VSOCK: prefix selects an address type, so a host named VSOCK can't be resolved by name.
+		auto Address = CVSockAddress::fs_Parse(_Address, _bThrowOnError);
+		if (!Address)
+			return nullptr;
+
+		NStorage::TCUniquePointer<CPOSIXAddress> pAddress = fg_Construct(*Address);
+
+		return pAddress.f_Detach();
+	}
 	else if (mp_ImpSpecific.f_ResolveAddress(ResolvedAddress, _Address, o_Parameters.m_PreferType))
 	{
 		NStorage::TCUniquePointer<CPOSIXAddress> pAddress = fg_Construct(fg_Move(ResolvedAddress));
