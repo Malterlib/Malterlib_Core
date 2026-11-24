@@ -1908,6 +1908,19 @@ static ENetAddressType fg_AddressTypeOfDescriptor(int _FD)
 CPOSIXSocket *CPOSIXSocketContext::f_InheritHandle2(void *_pOSSocket, NMib::NFunction::TCFunctionMovable<void (NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
 {
 	int FileDescriptor = int(aint(_pOSSocket));
+
+	// Ownership transfers on entry, even if fcntl fails. O_NONBLOCK also applies to I/O through duplicate descriptors because
+	// they share the open file description. Keep O_NONBLOCK set while Malterlib owns the socket because the I/O loop relies on it.
+	{
+		int Flags;
+		if ((Flags = fcntl(FileDescriptor, F_GETFL)) == -1 || fcntl(FileDescriptor, F_SETFL, Flags | O_NONBLOCK) == -1)
+		{
+			int Error = errno;
+			close(FileDescriptor);
+			DMibErrorNet(NMib::NPlatform::fg_FormatErrno("fcntl while making an inherited socket non-blocking", Error));
+		}
+	}
+
 	auto *pSocket = fp_CreateSocket(FileDescriptor, EPOSIXSocketMode_Connect, EPOSIXSocketEvent_Read | EPOSIXSocketEvent_Write, fg_Move(_fOnStateChange), true);
 
 	// Query the inherited descriptor's family before applying TCP-only options.
