@@ -669,7 +669,7 @@ auto CPOSIXSocketContext::fp_Connect
 		uint16 BindPort = 0;
 		if (_pBindAddress)
 		{
-			CNetAddress BindAddress((void *)&_pBindAddress);
+			CNetAddress BindAddress((void *)_pBindAddress);
 			BindPort = BindAddress.f_GetPort();
 			BindAddress.f_Detach();
 		}
@@ -680,11 +680,8 @@ auto CPOSIXSocketContext::fp_Connect
 
 			if (Error == EINPROGRESS)
 				bConnected = false;
-			else if (Error == EADDRNOTAVAIL && _pBindAddress && BindPort == 0)
-			{
-				--Retries;
+			else if (Error == EADDRNOTAVAIL && _pBindAddress && BindPort == 0 && --Retries)
 				continue;
-			}
 			else
 			{
 				ENetAddressType AddressType = _Address.f_GetType();
