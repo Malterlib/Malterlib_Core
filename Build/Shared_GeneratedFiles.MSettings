@@ -493,7 +493,9 @@ Property
 					"	exit 1\r\n"\
 					")\r\n"
 		UnicodeBOM false
-		UnixLineEnds ScriptUnixLineEnds
+		// Use CRLF even in builds that use Unix scripts. All build systems write this file,
+		// and changing its line endings forces the others to regenerate.
+		UnixLineEnds false
 		Executable true
 	}
 }
