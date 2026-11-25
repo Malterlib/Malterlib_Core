@@ -16,7 +16,7 @@ GeneratorSetting
 	GetCompileTypeOutputs: [string] = []
 	GetCompileTypeOutputs =+ GeneratorSetting.CompileTypeOutputs_@(CompileType)
 	{
-		!Compile.Disabled true
+		!!Compile.HasBuildStatement true
 	}
 
 	f_GetCompileTypeOutput function(string _File) [string] = []

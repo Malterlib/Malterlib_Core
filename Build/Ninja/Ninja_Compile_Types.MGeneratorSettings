@@ -50,6 +50,18 @@ Compile
 
 	BuildDisabled: bool = false
 
+	// Use the same check to emit a Ninja build statement and to depend on its outputs.
+	HasBuildStatement: bool = true
+	HasBuildStatement false
+	{
+		|
+		{
+			Compile.Disabled true
+			Compile.BuildDisabled true
+			Compile.Type "None"
+		}
+	}
+
 	// List only outputs produced by this file's Ninja rule. A file can inherit custom output settings
 	// from its group or from another configuration.
 	GeneratedOutputs: [string] = []
@@ -239,7 +251,7 @@ Compile
 			Compile.Type "Custom"
 			Compile.GenericCompileType "GenericCustom"
 		}
-		!Compile.Disabled true
+		Compile.HasBuildStatement true
 	}
 
 	GeneratedOutputs =+ (Compile.Custom_Outputs || [])
