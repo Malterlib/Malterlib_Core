@@ -1855,8 +1855,73 @@ umint CPOSIXSocketContext::f_ReceiveDatagram(CPOSIXSocket *_pSocket, CPOSIXAddre
 			Result = 0;
 		}
 		else
-			DMibErrorNet(NMib::NPlatform::fg_FormatErrno("send (send to socket)", errno));
+			DMibErrorNet(NMib::NPlatform::fg_FormatErrno("recvfrom (receive from socket)", errno));
 	}
+
+	return Result;
+}
+
+// Sends to the peer of a connected datagram socket. Returns false on EAGAIN or ENOBUFS and throws CExceptionNet on other send errors.
+// Only EAGAIN requests write readiness. On macOS, send can return ENOBUFS when a Unix datagram peer's receive buffer is full even though
+// the socket remains writable.
+bool CPOSIXSocketContext::f_SendDatagram(CPOSIXSocket *_pSocket, void const *_pData, umint _DataLen)
+{
+	int Flags = 0;
+#ifdef DPlatformFamily_Linux
+	Flags |= MSG_NOSIGNAL;
+#endif
+	ssize_t Result = send(_pSocket->m_FD, _pData, _DataLen, Flags);
+
+	if (Result == -1)
+	{
+		int Error = errno;
+		if (Error == EAGAIN)
+		{
+			fg_RequestSocketReadiness(_pSocket, NSys::EIoLoopEvent::mc_Write);
+			return false;
+		}
+
+		if (Error != ENOBUFS)
+			DMibErrorNet(NMib::NPlatform::fg_FormatErrno("send (send datagram to socket)", Error));
+
+		return false;
+	}
+
+	return true;
+}
+
+// The socket must preserve message boundaries. This overload accepts a bound, unconnected datagram socket.
+// Each call consumes at most one datagram and omits the sender address. On macOS, a call with _DataLen equal to zero can set m_bReceived
+// even when the queue is empty.
+// By default, if the datagram exceeds _DataLen, the receive discards the excess bytes and sets m_bTruncated.
+// On macOS, SO_DONTTRUNC keeps those bytes queued and leaves m_bTruncated false.
+// An empty datagram sets m_bReceived with m_nBytes equal to zero.
+NMib::NNetwork::CDatagramReceiveResult CPOSIXSocketContext::f_ReceiveDatagram(CPOSIXSocket *_pSocket, void *_pData, umint _DataLen)
+{
+	iovec IoVector;
+	IoVector.iov_base = _pData;
+	IoVector.iov_len = _DataLen;
+
+	msghdr Header = {};
+	Header.msg_iov = &IoVector;
+	Header.msg_iovlen = 1;
+
+	NMib::NNetwork::CDatagramReceiveResult Result;
+
+	ssize_t nReceived = recvmsg(_pSocket->m_FD, &Header, 0);
+	if (nReceived == -1)
+	{
+		int Error = errno;
+		if (Error != EAGAIN)
+			DMibErrorNet(NMib::NPlatform::fg_FormatErrno("recvmsg (receive datagram from socket)", Error));
+
+		fg_RequestSocketReadiness(_pSocket, NSys::EIoLoopEvent::mc_Read);
+		return Result;
+	}
+
+	Result.m_nBytes = umint(nReceived);
+	Result.m_bReceived = true;
+	Result.m_bTruncated = (Header.msg_flags & MSG_TRUNC) != 0;
 
 	return Result;
 }
@@ -1906,6 +1971,19 @@ static ENetAddressType fg_AddressTypeOfDescriptor(int _FD)
 
 CPOSIXSocket *CPOSIXSocketContext::f_InheritHandle2(void *_pOSSocket, NMib::NFunction::TCFunctionMovable<void (NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
 {
+	return fp_InheritHandle(_pOSSocket, EPOSIXSocketMode_Connect, fg_Move(_fOnStateChange));
+}
+
+// This function takes ownership of a descriptor for a socket that preserves datagram boundaries, such as one end of a datagram socket pair.
+// The state callback uses the same read and write events as a datagram listener.
+CPOSIXSocket *CPOSIXSocketContext::f_InheritDatagramHandle(void *_pOSSocket, NMib::NFunction::TCFunctionMovable<void (NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
+{
+	return fp_InheritHandle(_pOSSocket, EPOSIXSocketMode_Datagram, fg_Move(_fOnStateChange));
+}
+
+auto CPOSIXSocketContext::fp_InheritHandle(void *_pOSSocket, EPOSIXSocketMode _Mode, NMib::NFunction::TCFunctionMovable<void (NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
+	-> CPOSIXSocket *
+{
 	int FileDescriptor = int(aint(_pOSSocket));
 
 	// Reads and writes must stay non-blocking even when another API supplies a blocking descriptor. Ownership transfers on entry, so close
@@ -1920,11 +1998,21 @@ CPOSIXSocket *CPOSIXSocketContext::f_InheritHandle2(void *_pOSSocket, NMib::NFun
 		}
 	}
 
-	auto *pSocket = fp_CreateSocket(FileDescriptor, EPOSIXSocketMode_Connect, EPOSIXSocketEvent_Read | EPOSIXSocketEvent_Write, fg_Move(_fOnStateChange), true);
+	auto *pSocket = fp_CreateSocket(FileDescriptor, _Mode, EPOSIXSocketEvent_Read | EPOSIXSocketEvent_Write, fg_Move(_fOnStateChange), true);
 
 	// Query the inherited descriptor's family before applying TCP-only options.
 	if (pSocket)
+	{
 		pSocket->m_AddressType = fg_AddressTypeOfDescriptor(FileDescriptor);
+
+		// A receive that requests the sender address needs a buffer sized for the socket's address family, even if the socket has no bind address.
+		if (_Mode == EPOSIXSocketMode_Datagram)
+		{
+			CPOSIXAddress Address;
+			Address.f_GetForWrite(pSocket->m_AddressType, 0);
+			pSocket->m_BindAddressSize = Address.f_GetSockAddrLen();
+		}
+	}
 
 	return pSocket;
 }
