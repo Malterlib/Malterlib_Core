@@ -7445,6 +7445,16 @@ umint NSys::NNetwork::fg_ReceiveDatagram(void *_pSocket, NSys::NNetwork::CAddres
 	return fg_GetLocalSys()->m_SocketContext->f_ReceiveDatagram((CWindowsSocket *)_pSocket, *((CWindowsAddress *)_pAddress), _pData, _DataLen);
 }
 
+bool NSys::NNetwork::fg_SendDatagram(void *_pSocket, void const *_pData, umint _DataLen)
+{
+	DMibErrorNet("Malterlib requires an explicit destination address for datagram sends on Windows");
+}
+
+NMib::NNetwork::CDatagramReceiveResult NSys::NNetwork::fg_ReceiveDatagram(void *_pSocket, void *_pData, umint _DataLen)
+{
+	DMibErrorNet("The datagram receive overload that omits the sender address is unsupported on Windows");
+}
+
 // Socket Properties & State
 
 void NSys::NNetwork::fg_SetOnStateChange(void *_pSocket, NMib::NFunction::TCFunctionMovable<void (::NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
@@ -7465,6 +7475,13 @@ NMib::NStr::CStr NSys::NNetwork::fg_GetCloseReason(void *_pSocket)
 void *NSys::NNetwork::fg_InheritHandle2(void *_pSocket, NMib::NFunction::TCFunctionMovable<void (::NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
 {
 	return fg_GetLocalSys()->m_SocketContext->f_InheritHandle2((CWindowsSocket *)_pSocket, fg_Move(_fOnStateChange));
+}
+
+// Ownership transfers on entry to this platform function, which attempts to close the handle before throwing.
+void *NSys::NNetwork::fg_InheritDatagramHandle(void *_pSocket, NMib::NFunction::TCFunctionMovable<void (::NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
+{
+	fg_CloseSocketHandle(_pSocket);
+	DMibErrorNet("Inheriting a datagram socket is not supported on Windows");
 }
 
 void *NSys::NNetwork::fg_GiveUpForInherit(void *_pSocket)
