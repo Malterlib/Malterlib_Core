@@ -584,6 +584,17 @@ Import
 	CMake_Variables =+ Import.CMake_CrossCompileValue
 	CMake_ExcludeFromHash =+ Import.CMake_CrossCompileValue
 
+	// Native CMake probes link the toolchain's libc++ dynamically. They lack the toolchain executables'
+	// RUNPATH, and regular Malterlib targets link libc++ statically.
+	CMake_EnvironmentWithPaths =+ {LD_LIBRARY_PATH: `@(MalterlibLLVMBinariesDirectory)/lib/@(MalterlibClangLibraryTargetTriple)`}
+	{
+		&
+		{
+			PlatformFamily "Linux"
+			Import.CMake_CrossCompileValue "CMAKE_CROSSCOMPILING=OFF"
+		}
+	}
+
 	CMake_CCompiler PlatformToolsetCompiler->UnixPath()
 	{
 		&
