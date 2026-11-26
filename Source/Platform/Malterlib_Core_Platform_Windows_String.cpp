@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 #include "Malterlib_Core_Platform_Windows_String.h"
+#include <Windows.h>
 
 namespace NMib
 {
@@ -37,6 +38,26 @@ namespace NMib
 			CStr fg_StrFromWindows(CWStr const &_Str)
 			{
 				return _Str;
+			}
+
+			// Use invariant uppercase for case-insensitive comparisons of Windows environment and registry names.
+			CStr fg_WindowsUpperCaseName(CStr const &_Name)
+			{
+				CWStr Wide = fg_StrToWindows(_Name);
+				int nUnits = int(Wide.f_GetLen());
+				if (!nUnits)
+					return _Name;
+
+				NContainer::TCVector<ch16> Upper;
+				Upper.f_SetLen(umint(nUnits));
+				int nUpper = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, (LPCWSTR)Wide.f_GetStr(), nUnits, (LPWSTR)Upper.f_GetArray(), nUnits, nullptr, nullptr, 0);
+				if (nUpper <= 0)
+					return _Name.f_UpperCase();
+
+				CWStr UpperWide;
+				UpperWide.f_AddStr(Upper.f_GetArray(), nUpper);
+
+				return fg_StrFromWindows(UpperWide);
 			}
 		}
 	}
