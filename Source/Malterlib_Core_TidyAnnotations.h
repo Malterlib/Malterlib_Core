@@ -42,10 +42,13 @@
 //   declarations, as const would be: elsewhere it is only given to what takes it by value or as const, or to a const member
 //   function or one with a declared const twin; a cast that takes const away, ending or remaking it and writing its bytes aren't
 //   followed.
-// DMibKeepsGivenFunction: a function, constructor or operator (also on a class, for its constructors and operators) that keeps
-//   the callable it is given alive for as long as what it starts from it runs, or only runs it on an actor. Verified in the body
-//   of a function declared so itself, against declarations (a class's constructors and operators are trusted): the callable is
-//   only given on to what is declared so, or called in a coroutine that holds it by value and awaited in the same expression.
+// DMibKeepsGivenFunction: a parameter whose callable the function keeps alive for as long as what it starts from it runs, or only
+//   runs on an actor. Also on a function, constructor or operator with exactly one parameter that can hold a callable (a template
+//   parameter type, a function pointer or reference, a class with a call operator; a parameter pack doesn't count), which it names;
+//   with none or several, put it on the parameter. On a class, for its constructors and operators. Only a closure given as that
+//   parameter's argument is credited. Verified in the body of a function declared so itself, against declarations (a class's
+//   constructors and operators are trusted): the callable is only given on to what is declared so, or called in a coroutine that
+//   holds it by value and awaited in the same expression.
 // DMibStaticStorage: a pointer or reference parameter, member or variable, or a function of its result, that points or refers to
 //   what is null or has static storage duration. Coroutines may then keep it across suspensions. Verified function by function
 //   against declarations: only null, the address of a static object, a string literal, or a value declared so may flow into it.
