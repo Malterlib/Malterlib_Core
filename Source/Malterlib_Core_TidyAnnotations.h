@@ -57,10 +57,11 @@
 //   declarations: each return gives a thread_local variable, what a function declared so gives, or a part of those.
 // DMibReturnsGivenThreadLocal: a function whose result is thread-local data of the thread its arguments name, not the caller's,
 //   like fg_SystemThreadLocal(_ThreadID). Verified the same way: each return gives what a function declared so gives, or a part of it.
-// DMibReturnsPart: a parameter, or a member function for the object it is called on, whose part the function returns: what it
+// DMibReturnsPart(): a parameter, or a member function for the object it is called on, whose part the function returns: what it
 //   returns, by pointer, reference, view or iterator, is that argument or object or a part of it by containment, or null (of a
 //   coroutine, what its future gives). What a call gives is then what that argument is: stable, thread-local data or an entry when
-//   it is, which no check reads from the function's body. Verified at each return against declarations.
+//   it is, which no check reads from the function's body. DMibReturnsPart(Member) on a member function: a part of that member of
+//   the object, credited as a lookup into Member written at the call. Verified at each return against declarations.
 // DMibKeepsThis: an owner parameter of a member function that owns the object the function runs on. Without it, an owner parameter
 //   doesn't keep the object alive. On a member function: its result owns the object the function runs on.
 // DMibDistinct: a parameter that refers to, and owns, no object any other parameter of the function refers to or owns, nor the object
@@ -87,7 +88,7 @@
 #	define DMibKeepsGivenFunction [[clang::annotate("malterlib-keeps-given-function")]]
 #	define DMibReturnsThreadLocal [[clang::annotate("malterlib-returns-thread-local")]]
 #	define DMibReturnsGivenThreadLocal [[clang::annotate("malterlib-returns-given-thread-local")]]
-#	define DMibReturnsPart [[clang::annotate("malterlib-returns-part")]]
+#	define DMibReturnsPart(...) [[clang::annotate("malterlib-returns-part", #__VA_ARGS__)]]
 #	define DMibKeepsThis [[clang::annotate("malterlib-keeps-this")]]
 #	define DMibDistinct [[clang::annotate("malterlib-distinct")]]
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
@@ -110,7 +111,7 @@
 #	define DMibKeepsGivenFunction
 #	define DMibReturnsThreadLocal
 #	define DMibReturnsGivenThreadLocal
-#	define DMibReturnsPart
+#	define DMibReturnsPart(...)
 #	define DMibKeepsThis
 #	define DMibDistinct
 #	define DMibReturnsNew
