@@ -45,7 +45,10 @@
 // DMibKeepsGivenFunction: a parameter whose callable the function keeps alive for as long as what it starts from it runs, or only
 //   runs on an actor. Also on a function, constructor or operator with exactly one parameter that can hold a callable (a template
 //   parameter type, a function pointer or reference, a class with a call operator; a parameter pack doesn't count), which it names;
-//   with none or several, put it on the parameter. On a class, for its constructors and operators. Only a closure given as that
+//   with none or several, put it on the parameter. On a class, for its constructors and operators: an axiom about the objects of
+//   the class, each keeping the callable it was constructed from, or given by operator= or an operator, alive for as long as what
+//   it starts from it runs, wherever the object lives and also across its own destruction (a local keeper, a temporary); its copy
+//   and move constructors copy a keeper and don't vouch for a callable of the class itself. Only a closure given as that
 //   parameter's argument is credited. Verified in the body of a function declared so itself, against declarations (a class's
 //   constructors and operators are trusted): the callable is only given on to what is declared so, or called in a coroutine that
 //   holds it by value and awaited in the same expression.
