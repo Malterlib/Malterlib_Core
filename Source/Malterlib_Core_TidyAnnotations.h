@@ -62,6 +62,9 @@
 //   coroutine, what its future gives). What a call gives is then what that argument is: stable, thread-local data or an entry when
 //   it is, which no check reads from the function's body. DMibReturnsPart(Member) on a member function: a part of that member of
 //   the object, credited as a lookup into Member written at the call. Verified at each return against declarations.
+// DMibIntrusiveLink: a class whose objects hold only the links of an intrusive collection: they refer to the other objects linked
+//   into that collection and never to a value they were given. A member of such a class then doesn't make what holds it able to
+//   carry what a coroutine borrows from a parameter declared DMibStaticStorage. Trusted, not verified (a body can't show it).
 // DMibKeepsThis: an owner parameter of a member function that owns the object the function runs on. Without it, an owner parameter
 //   doesn't keep the object alive. On a member function: its result owns the object the function runs on.
 // DMibDistinct: a parameter that refers to, and owns, no object any other parameter of the function refers to or owns, nor the object
@@ -89,6 +92,7 @@
 #	define DMibReturnsThreadLocal [[clang::annotate("malterlib-returns-thread-local")]]
 #	define DMibReturnsGivenThreadLocal [[clang::annotate("malterlib-returns-given-thread-local")]]
 #	define DMibReturnsPart(...) [[clang::annotate("malterlib-returns-part", #__VA_ARGS__)]]
+#	define DMibIntrusiveLink [[clang::annotate("malterlib-intrusive-link")]]
 #	define DMibKeepsThis [[clang::annotate("malterlib-keeps-this")]]
 #	define DMibDistinct [[clang::annotate("malterlib-distinct")]]
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
@@ -112,6 +116,7 @@
 #	define DMibReturnsThreadLocal
 #	define DMibReturnsGivenThreadLocal
 #	define DMibReturnsPart(...)
+#	define DMibIntrusiveLink
 #	define DMibKeepsThis
 #	define DMibDistinct
 #	define DMibReturnsNew
