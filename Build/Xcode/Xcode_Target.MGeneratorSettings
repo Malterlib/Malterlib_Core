@@ -77,6 +77,32 @@ GeneratorSetting
 	Target_CommandLine_Environment {}
 }
 
+Property
+{
+	f_GetObjectOutput function(string _Output) [string] = []
+	f_GetObjectOutput =+ _Output
+	{
+		!!_Output->GetExtension() "o"
+	}
+
+	f_GetCustomObjectOutputs function(string _File) [string] = []
+	f_GetCustomObjectOutputs =+ ((&Compile.Custom_Outputs->GetProperty(_File)) || [])->ForEach(&f_GetObjectOutput)
+	{
+		!(&Compile.Disabled->GetProperty(_File)) true
+	}
+}
+
+// Xcode needs explicit linker inputs for .o files produced by custom commands.
+Target
+{
+	AllFiles_Custom: [string] = []
+
+	LinkWithLibraries =+ Target.AllFiles_Custom->ForEach(&f_GetCustomObjectOutputs)
+	{
+		!(Target.AllFiles_Custom->ForEach(&f_GetCustomObjectOutputs)) []
+	}
+}
+
 GeneratorSetting
 {
 	Target_IDEDebugPriority {}
@@ -102,6 +128,10 @@ GeneratorSetting
 	Target_AllFiles_ObjC\+\+ {}
 	{
 		!!GeneratorSetting.Target_AllFiles_ObjC\+\+ undefined
+	}
+	Target_AllFiles_Custom {}
+	{
+		!!GeneratorSetting.Target_AllFiles_Custom undefined
 	}
 	Target_ObjectLibrary {}
 	{

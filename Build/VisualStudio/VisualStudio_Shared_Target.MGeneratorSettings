@@ -1,8 +1,43 @@
 // Copyright © Unbroken AB
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
+Property
+{
+	f_GetObjectOutput function(string _Output) [string] = []
+	f_GetObjectOutput =+ _Output
+	{
+		!!_Output->GetExtension() "o"
+	}
+
+	f_GetCustomObjectOutputs function(string _File) [string] = []
+	f_GetCustomObjectOutputs =+ ((&Compile.Custom_Outputs->GetProperty(_File)) || [])->ForEach(&f_GetObjectOutput)
+	{
+		!(&Compile.Disabled->GetProperty(_File)) true
+	}
+}
+
+// MSBuild automatically links .obj outputs from custom builds. It needs explicit linker inputs for .o outputs.
+Target
+{
+	AllFiles_Custom: [string] = []
+
+	LinkWithLibraries =+ Target.AllFiles_Custom->ForEach(&f_GetCustomObjectOutputs)
+	{
+		&
+		{
+			Target.Language "Native"
+			TargetIsExecutable true
+			!(Target.AllFiles_Custom->ForEach(&f_GetCustomObjectOutputs)) []
+		}
+	}
+}
+
 GeneratorSetting
 {
+	Target_AllFiles_Custom {}
+	{
+		!!GeneratorSetting.Target_AllFiles_Custom undefined
+	}
 	Target_AllFiles_C {}
 	{
 		!!GeneratorSetting.Target_AllFiles_C undefined
