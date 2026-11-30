@@ -24,6 +24,7 @@ Property
 Property
 {
 	HostToolsTargets: [string]? // The host tools that a Tool target builds, as a group, in the build system of host tools
+	HostToolsOutputs: [string] = [] // The files that the host tools of a Tool target deploy, which is what runs them depends on
 
 	// The environment of builds of host tools, which ninja copies from its own: what every build copies and what programs
 	// need on a host, without the settings meant for the build that runs them
@@ -46,6 +47,9 @@ Property
 	// A build given its compiler in the environment builds its host tools with it too, as the training build of the LLVM
 	// distribution, whose only compiler is the instrumented one it trains
 	MalterlibHostToolsCopiedEnvironmentVariables =+ ["PlatformToolsetCompiler"]
+	// A directory that builds of host tools log their verbose output to, and that a build which leaves out the files of its
+	// HostToolsOutputs fails in, for debugging builds that run without a terminal, as in CI
+	MalterlibHostToolsCopiedEnvironmentVariables =+ ["MalterlibHostToolsDebugDirectory"]
 	MalterlibHostToolsCopiedEnvironmentVariables =+ [
 		"SystemRoot"
 		, "SystemDrive"
@@ -99,9 +103,27 @@ Property
 	// at once can build what the other generated, which is left as is, as the host tools come out the same
 	MalterlibHostToolsBuildCommand: string = `cd "@(Builtin.BasePathAbsolute)"@(MalterlibHostToolsClearEnvironment)`\
 											 ` && export Malterlib_BuildSystem="@(Builtin.BuildSystemSourceAbsolute)"`\
+											 `@(MalterlibHostToolsDebugStart)`\
 											 ` && ./mib generate@(MalterlibGenerateWaitForLock) --build-system "@(Builtin.BuildSystemSourceAbsolute)" --generator Ninja`\
 											 ` --output-directory "@(MalterlibHostToolsBuildSystemDir)" --no-use-cached-environment --skip-update --no-signal-changed HostTools`\
-											 ` && ./mib build-target --wait-for-lock --output-directory "@(MalterlibHostToolsBuildSystemDir)" HostTools "@(HostToolsTargets->Join(","))"`
+											 ` && ./mib build-target --wait-for-lock --output-directory "@(MalterlibHostToolsBuildSystemDir)" HostTools "@(HostToolsTargets->Join(","))"`\
+											 `@(MalterlibHostToolsDebugCheck)`
+
+	// With MalterlibHostToolsDebugDirectory set, the output of the build of host tools, with every command ninja runs, also goes
+	// to a log in that directory, which keeps the output that the build running it hides when the command succeeds
+	MalterlibHostToolsDebugStart: string = ` && if [[ -n "$MalterlibHostToolsDebugDirectory" ]]; then`\
+										   ` mkdir -p "$MalterlibHostToolsDebugDirectory"`\
+										   ` && exec > >(tee -a "$MalterlibHostToolsDebugDirectory/HostTools.log") 2>&1`\
+										   ` && export MalterlibNinjaArgs="-v"`\
+										   ` && echo "$(date): Building @(HostToolsTargets->Join(","))";`\
+										   ` fi`
+
+	// The build of host tools deploys its files from the scripts it runs, so a build that ends without them still succeeds
+	MalterlibHostToolsDebugCheck: string = ` && if [[ -n "$MalterlibHostToolsDebugDirectory" ]]; then`\
+										   ` for File in @(EscapeBash(HostToolsOutputs...)); do`\
+										   ` if [[ ! -e "$File" ]]; then echo "The build of host tools left out $File"; ls -la "$(dirname "$File")"; exit 1; fi;`\
+										   ` done;`\
+										   ` fi`
 }
 
 // A build of host tools is a no-op when they have not changed, and restat leaves what runs them alone then
@@ -114,6 +136,7 @@ Target
 	}
 
 	CommandLine_Build MalterlibHostToolsBuildCommand
+	CommandLine_Outputs =+ HostToolsOutputs
 	CommandLine_Pool "HostToolsPool"
 	CommandLine_TargetEnvironment false
 	CommandLine_Environment {Copy: MalterlibHostToolsCopiedEnvironmentVariables, Set: {}}
