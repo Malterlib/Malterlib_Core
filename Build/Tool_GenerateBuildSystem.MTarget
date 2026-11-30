@@ -24,9 +24,22 @@ Property
 
 Property
 {
+	// Omit --base-directory when the build system file is in the base directory so older bootstrap MTools can run the commands.
+	MalterlibBaseDirectoryOption: string = ""
+	MalterlibBaseDirectoryOption ` --base-directory @(Builtin.BasePathAbsolute->f_ScriptNativeEscapedPath())`
+	{
+		!!(Builtin.BasePathAbsolute != Builtin.BuildSystemSourceAbsolute->GetPath()) true
+	}
+
+	MalterlibBaseDirectoryOptionBash: string = ""
+	MalterlibBaseDirectoryOptionBash ` --base-directory @(Builtin.BasePathAbsolute->UnixPath()->EscapeBash())`
+	{
+		!!(Builtin.BasePathAbsolute != Builtin.BuildSystemSourceAbsolute->GetPath()) true
+	}
+
 	MalterlibBuildSystemGenerateCommand: string
 
-	MalterlibBuildSystemGenerateCommand `@(Builtin.MalterlibExe->f_ScriptNativeEscapedPath()) generate --build-system @(Builtin.BuildSystemSourceAbsolute->f_ScriptNativeEscapedPath()) --generator "@(Generator)" --output-directory @(Builtin.GeneratedBuildSystemDir->f_ScriptNativeEscapedPath()) --use-cached-environment`
+	MalterlibBuildSystemGenerateCommand `@(Builtin.MalterlibExe->f_ScriptNativeEscapedPath()) generate --build-system @(Builtin.BuildSystemSourceAbsolute->f_ScriptNativeEscapedPath())@(MalterlibBaseDirectoryOption) --generator "@(Generator)" --output-directory @(Builtin.GeneratedBuildSystemDir->f_ScriptNativeEscapedPath()) --use-cached-environment`
 
 	// The commands below run from the ConfigStore's Bash scripts only, so they are spelled for Bash on every platform. The
 	// generate command is also written into the Windows batch files, in the script language of the platform. They need
@@ -36,13 +49,13 @@ Property
 	// mib tidy over the generated build system, which the generate command before it has updated.
 	MalterlibBuildSystemTidyCommand: string
 
-	MalterlibBuildSystemTidyCommand `@(Builtin.MalterlibExe->UnixPath()->EscapeBash()) tidy --build-system @(Builtin.BuildSystemSourceAbsolute->UnixPath()->EscapeBash())`\
+	MalterlibBuildSystemTidyCommand `@(Builtin.MalterlibExe->UnixPath()->EscapeBash()) tidy --build-system @(Builtin.BuildSystemSourceAbsolute->UnixPath()->EscapeBash())@(MalterlibBaseDirectoryOptionBash)`\
 									` --generator "@(Generator)" --output-directory @(Builtin.GeneratedBuildSystemDir->UnixPath()->EscapeBash()) --use-cached-environment --skip-update`
 
 	// mib format over the repositories that set Repository.Format; it needs no generated build system.
 	MalterlibBuildSystemFormatCommand: string
 
-	MalterlibBuildSystemFormatCommand `@(Builtin.MalterlibExe->UnixPath()->EscapeBash()) format --build-system @(Builtin.BuildSystemSourceAbsolute->UnixPath()->EscapeBash())`\
+	MalterlibBuildSystemFormatCommand `@(Builtin.MalterlibExe->UnixPath()->EscapeBash()) format --build-system @(Builtin.BuildSystemSourceAbsolute->UnixPath()->EscapeBash())@(MalterlibBaseDirectoryOptionBash)`\
 									  ` --output-directory @(Builtin.GeneratedBuildSystemDir->UnixPath()->EscapeBash()) --use-cached-environment --skip-update`
 
 	// MTool formatting an editor's buffer from stdin. Format is registered under the MTool name only, not under mib's.

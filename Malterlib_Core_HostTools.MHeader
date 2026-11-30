@@ -104,7 +104,7 @@ Property
 	MalterlibHostToolsBuildCommand: string = `cd "@(Builtin.BasePathAbsolute)"@(MalterlibHostToolsClearEnvironment)`\
 											 ` && export Malterlib_BuildSystem="@(Builtin.BuildSystemSourceAbsolute)"`\
 											 `@(MalterlibHostToolsDebugStart)`\
-											 ` && ./mib generate@(MalterlibGenerateWaitForLock) --build-system "@(Builtin.BuildSystemSourceAbsolute)" --generator Ninja`\
+											 ` && ./mib generate@(MalterlibGenerateWaitForLock) --build-system "@(Builtin.BuildSystemSourceAbsolute)"@(MalterlibBaseDirectoryOptionBash) --generator Ninja`\
 											 ` --output-directory "@(MalterlibHostToolsBuildSystemDir)" --no-use-cached-environment --skip-update --no-signal-changed HostTools`\
 											 ` && ./mib build-target --wait-for-lock --output-directory "@(MalterlibHostToolsBuildSystemDir)" HostTools "@(HostToolsTargets->Join(","))"`\
 											 `@(MalterlibHostToolsDebugCheck)`
