@@ -466,6 +466,10 @@ Property
 					`		if ! [[ "$Key" =~ $ValidKeyRegex ]]; then\n`\
 					`			continue\n`\
 					`		fi\n`\
+					`		# CallDirect needs MSYS to convert //C to /C when it launches cmd.exe.\n`\
+					`		if [[ "$Key" == "MSYS_NO_PATHCONV" || "$Key" == "MSYS2_ARG_CONV_EXCL" ]]; then\n`\
+					`			continue\n`\
+					`		fi\n`\
 					`		if [[ "${Key^^}" == "PATH" ]]; then\n`\
 					`			export "PATH"="$Value"\n`\
 					`		else\n`\
