@@ -1844,10 +1844,32 @@ umint CPOSIXSocketContext::f_SendDatagram(CPOSIXSocket *_pSocket, CPOSIXAddress 
 	return Result;
 }
 
+// _Address must be a constructed address of any type, as on master for every socket type. A default-constructed CNetAddress has no storage, so
+// passing one is a caller error.
 umint CPOSIXSocketContext::f_ReceiveDatagram(CPOSIXSocket *_pSocket, CPOSIXAddress &_Address, void *_pData, umint _DataLen)
 {
-	socklen_t Len = _pSocket->m_BindAddressSize;
-	int Result = recvfrom(_pSocket->m_FD, _pData, _DataLen, 0, (sockaddr *)_Address.f_GetForWrite(_pSocket->m_AddressType, Len), &Len);
+	int Result;
+	if (_pSocket->m_AddressType == ENetAddressType_Unix)
+	{
+		// The address must hold a complete CUnixAddress, which is larger than sockaddr_un. The kernel writes no path for an unnamed sender,
+		// such as the peer of a socket pair, and does not terminate a path that fills sun_path. A Unix address holds at most
+		// CUnixAddress::mc_MaxAddressLength characters, as for binding and connecting, so a sender path that fills sun_path is truncated.
+		// On macOS, sun_len stays as the kernel reports it, as for peer addresses. It equals a parsed address only for senders that bind with
+		// sizeof(sockaddr_un), as Malterlib does. Linux abstract addresses aren't supported, as for binding and connecting.
+		CUnixAddress SenderAddress{};
+		socklen_t Len = sizeof(SenderAddress.m_UnixAddress) - 1;
+		Result = recvfrom(_pSocket->m_FD, _pData, _DataLen, 0, (sockaddr *)&SenderAddress.m_UnixAddress, &Len);
+		if (Result != -1)
+		{
+			SenderAddress.m_UnixAddress.sun_family = AF_UNIX;
+			_Address.f_Set(SenderAddress);
+		}
+	}
+	else
+	{
+		socklen_t Len = _pSocket->m_BindAddressSize;
+		Result = recvfrom(_pSocket->m_FD, _pData, _DataLen, 0, (sockaddr *)_Address.f_GetForWrite(_pSocket->m_AddressType, Len), &Len);
+	}
 
 	if (Result == -1)
 	{
@@ -1977,8 +1999,11 @@ CPOSIXSocket *CPOSIXSocketContext::f_InheritHandle2(void *_pOSSocket, NMib::NFun
 	return fp_InheritHandle(_pOSSocket, EPOSIXSocketMode_Connect, fg_Move(_fOnStateChange));
 }
 
-// This function takes ownership of a descriptor for a socket that preserves datagram boundaries, such as one end of a datagram socket pair.
+// This function takes ownership of a descriptor for a connectionless socket that preserves datagram boundaries, such as one end of a datagram
+// socket pair. A SOCK_SEQPACKET socket reports its peer's close as an empty datagram, so it isn't supported.
 // The state callback uses the same read and write events as a datagram listener.
+// A pending socket error closes the socket, so the socket must not get asynchronous errors, as a connected UDP socket does when its peer refuses.
+// The caller creates the descriptor close-on-exec, since setting the flag here would be too late for a fork on another thread.
 CPOSIXSocket *CPOSIXSocketContext::f_InheritDatagramHandle(void *_pOSSocket, NMib::NFunction::TCFunctionMovable<void (NMib::NNetwork::ENetTCPState _StateAdded)> &&_fOnStateChange)
 {
 	return fp_InheritHandle(_pOSSocket, EPOSIXSocketMode_Datagram, fg_Move(_fOnStateChange));
