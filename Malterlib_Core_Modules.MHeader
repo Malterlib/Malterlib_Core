@@ -68,11 +68,6 @@ Property.MalterlibDefaultModules =+ [
 	, "XML"
 ]
 
-Property.MalterlibPrivateModules =+ [
-	"Virtualization"
-	, "BuildAutomation"
-]
-
 Property.MalterlibModules =+ MalterlibDefaultModules
 Property.MalterlibModules =+ MalterlibOptionalModules
 {

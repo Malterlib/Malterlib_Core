@@ -20,6 +20,12 @@ Property
 	}
 }
 
+// Repository-only configurations load this file but not Malterlib_Core_Modules.MHeader, and must treat these modules as private too.
+Property.MalterlibPrivateModules =+ [
+	"Virtualization"
+	, "BuildAutomation"
+]
+
 %Repository MalterlibModules->Unique()->ForEach(&f_GetMalterlibSyncedModules)
 {
 	!MalterlibUseGitRepo false
