@@ -339,6 +339,16 @@ Property
 
 	MalterlibPublicRepositories =+ `@(MalterlibRepositoryOrganization)/Malterlib_Core`
 
+	MalterlibRepositoryPullRequestRule: type(NRepositoryPolicy::NGenericRule::CRule_PullRequest) = {
+		Type: "PullRequest"
+		, RequiredApprovingReviewCount: 1
+		, DismissStaleReviewsOnPush: true
+		, RequireCodeOwnerReview: false
+		, RequireLastPushApproval: false
+		, RequireReviewThreadResolution: true
+		, AllowedMergeMethods: ["Rebase"]
+	}
+
 	// Only granted on private repositories: collaborators on a public repository run fork pull request workflows without approval
 	MalterlibPrivateRepositoryReaders: {...: string} = {
 		"buildserver01-favro": "read"
@@ -394,109 +404,117 @@ Repository
 		}
 	}
 
-	Policy #<BranchProtection> {
-		"*": {
-			AllowsForcePushes: true
-			, RequiresLinearHistory: true
-			, IsAdminEnforced: true
-			, AllowsDeletions: true
-		}
-		, "master": {
-			RequiresApprovingReviews: true
-			, RequiredApprovingReviewCount: 1
-			, DismissesStaleReviews: true
-			, BypassPullRequestAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}, {
-					Type: "App"
-					, Value: "malterlib-review-bot"
-				}
-			]
-			, RequiresConversationResolution: true
-			, RequiresLinearHistory: true
-			, RestrictsPushes: true
-			, PushAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}, {
-					Type: "App"
-					, Value: "malterlib-review-bot"
-				}
-			]
-			, IsAdminEnforced: true
-			, AllowsForcePushes: false
-			, AllowsDeletions: false
-			, BypassForcePushAllowances: []
-		}
-		, "favro": {
-			RequiresApprovingReviews: true
-			, RequiredApprovingReviewCount: 1
-			, DismissesStaleReviews: true
-			, BypassPullRequestAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}
-			]
-			, RequiresConversationResolution: true
-			, RequiresLinearHistory: true
-			, RestrictsPushes: true
-			, PushAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}
-			]
-			, IsAdminEnforced: true
-			, AllowsForcePushes: false
-			, AllowsDeletions: false
-			, BypassForcePushAllowances: []
-		}
-		, "hansoft": {
-			RequiresApprovingReviews: true
-			, RequiredApprovingReviewCount: 1
-			, DismissesStaleReviews: true
-			, BypassPullRequestAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}
-				, (Repository.LfsReleaseStore ? [] : [{Type: "User", Value: "johanstenson"}])...
-			]
-			, RequiresConversationResolution: true
-			, RequiresLinearHistory: true
-			, RestrictsPushes: true
-			, PushAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}, {
-					Type: "Team"
-					, Value: "hansoft-coders"
-				}, {
-					Type: "Team"
-					, Value: "hansoft-testers"
-				}
-			]
-			, IsAdminEnforced: true
-			, AllowsForcePushes: false
-			, AllowsDeletions: false
-			, BypassForcePushAllowances: [
-				{
-					Type: "User"
-					, Value: "erikolofsson"
-				}
-			]
-		}
+	Policy #<RemoveOther> {
+		BranchProtection: true
 	}
 	{
 		|
 		{
 			Repository.Policy undefined
-			Repository.Policy<BranchProtection> undefined
+			Repository.Policy<RemoveOther> undefined
+		}
+	}
+
+	// A repository that sets its own GenericRules replaces all of these rulesets, also the branch rules. To keep its classic
+	// rules, it also sets Policy #<RemoveOther.BranchProtection> false.
+	Policy #<GenericRules> {
+		"Linear history": {
+			Target: "Branch"
+			, IncludeRefNames: ["~ALL"]
+			, ExcludeRefNames: []
+			, BypassActors: []
+			, Rules: [{Type: "LinearHistory"}]
+			, Enforcement: "Active"
+		}
+		, "Protected branches": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/master", "refs/heads/favro", "refs/heads/hansoft"]
+			, ExcludeRefNames: []
+			, BypassActors: []
+			, Rules: [{Type: "Deletion"}]
+			, Enforcement: "Active"
+		}
+		, "No force pushes": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/master"]
+			, ExcludeRefNames: []
+			, BypassActors: []
+			, Rules: [{Type: "FastForwardOnly"}]
+			, Enforcement: "Active"
+		}
+		, "favro and hansoft force pushes": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/favro", "refs/heads/hansoft"]
+			, ExcludeRefNames: []
+			, BypassActors: [{Actor: {Type: "User", Value: "erikolofsson"}, Mode: "Always"}]
+			, Rules: [{Type: "FastForwardOnly"}]
+			, Enforcement: "Active"
+		}
+		, "master": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/master"]
+			, ExcludeRefNames: []
+			, BypassActors: [{Actor: {Type: "Team", Value: "pushers"}, Mode: "Always"}, {Actor: {Type: "App", Value: "malterlib-review-bot"}, Mode: "Always"}]
+			, Rules: [MalterlibRepositoryPullRequestRule, {Type: "Update", AllowFetchAndMerge: false}]
+			, Enforcement: "Active"
+		}
+		, "favro": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/favro"]
+			, ExcludeRefNames: []
+			, BypassActors: [{Actor: {Type: "Team", Value: "pushers"}, Mode: "Always"}]
+			, Rules: [MalterlibRepositoryPullRequestRule, {Type: "Update", AllowFetchAndMerge: false}]
+			, Enforcement: "Active"
+		}
+		, "hansoft pull requests": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/hansoft"]
+			, ExcludeRefNames: []
+			, BypassActors: [
+				{Actor: {Type: "Team", Value: "pushers"}, Mode: "Always"}
+				, (Repository.LfsReleaseStore ? [] : [{Actor: {Type: "User", Value: "johanstenson"}, Mode: "Always"}])...
+			]
+			, Rules: [MalterlibRepositoryPullRequestRule]
+			, Enforcement: "Active"
+		}
+		, "hansoft updates": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/hansoft"]
+			, ExcludeRefNames: []
+			, BypassActors: [
+				{Actor: {Type: "Team", Value: "pushers"}, Mode: "Always"}
+				, {Actor: {Type: "Team", Value: "hansoft-coders"}, Mode: "Always"}
+				, {Actor: {Type: "Team", Value: "hansoft-testers"}, Mode: "Always"}
+			]
+			, Rules: [{Type: "Update", AllowFetchAndMerge: false}]
+			, Enforcement: "Active"
+		}
+		, <<: (
+			Repository.LfsReleaseStore
+			? {
+				"LFS Create": {
+					Target: "Tag"
+					, IncludeRefNames: ["refs/tags/lfs/*"]
+					, BypassActors: [{Actor: {Type: "OrganizationAdmin"}, Mode: "Always"}]
+					, Rules: [{Type: "Creation"}, {Type: "Update", AllowFetchAndMerge: false}, {Type: "FastForwardOnly"}]
+					, Enforcement: "Active"
+				}
+				, "LFS NoDelete": {
+					Target: "Tag"
+					, IncludeRefNames: ["refs/tags/lfs/*"]
+					, BypassActors: []
+					, Rules: [{Type: "Deletion"}, {Type: "FastForwardOnly"}]
+					, Enforcement: "Active"
+				}
+			}
+			: {}
+		)
+	}
+	{
+		|
+		{
+			Repository.Policy undefined
+			Repository.Policy<GenericRules> undefined
 		}
 	}
 
@@ -508,35 +526,6 @@ Repository
 		{
 			Repository.Policy undefined
 			Repository.Policy<ActionsSettings> undefined
-		}
-	}
-
-	Policy #<GenericRules> {
-		"LFS Create": {
-			Target: "Tag"
-			, IncludeRefNames: ["refs/tags/lfs/*"]
-			, BypassActors: [{Actor: {Type: "OrganizationAdmin"}, Mode: "Always"}]
-			, Rules: [{Type: "Creation"}, {Type: "Update", AllowFetchAndMerge: false}, {Type: "FastForwardOnly"}]
-			, Enforcement: "Active"
-		}
-		, "LFS NoDelete": {
-			Target: "Tag"
-			, IncludeRefNames: ["refs/tags/lfs/*"]
-			, BypassActors: []
-			, Rules: [{Type: "Deletion"}, {Type: "FastForwardOnly"}]
-			, Enforcement: "Active"
-		}
-	}
-
-	{
-		&
-		{
-			Repository.LfsReleaseStore true
-			|
-			{
-				Repository.Policy undefined
-				Repository.Policy<GenericRules> undefined
-			}
 		}
 	}
 
@@ -595,86 +584,66 @@ Repository
 		}
 	}
 
-	Policy #<BranchProtection> {
-		"*": {
-			AllowsForcePushes: true
-			, RequiresLinearHistory: false
-			, IsAdminEnforced: true
-			, AllowsDeletions: true
+	Policy #<RemoveOther> {
+		BranchProtection: true
+	}
+	{
+		|
+		{
+			Repository.Policy undefined
+			Repository.Policy<RemoveOther> undefined
+		}
+	}
+
+	// A repository that sets its own GenericRules replaces all of these rulesets, also the branch rules. To keep its classic
+	// rules, it also sets Policy #<RemoveOther.BranchProtection> false.
+	Policy #<GenericRules> {
+		"Protected branches": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/malterlib", "refs/heads/favro", "refs/heads/hansoft"]
+			, ExcludeRefNames: []
+			, BypassActors: []
+			, Rules: [{Type: "Deletion"}]
+			, Enforcement: "Active"
 		}
 		, "malterlib": {
-			RequiresApprovingReviews: true
-			, RequiredApprovingReviewCount: 1
-			, DismissesStaleReviews: true
-			, BypassPullRequestAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}, {
-					Type: "App"
-					, Value: "malterlib-review-bot"
-				}
-			]
-			, RequiresConversationResolution: true
-			, RequiresLinearHistory: false
-			, RestrictsPushes: true
-			, PushAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}, {
-					Type: "App"
-					, Value: "malterlib-review-bot"
-				}
-			]
-			, IsAdminEnforced: true
-			, AllowsForcePushes: false
-			, AllowsDeletions: false
-			, BypassForcePushAllowances: [
-				{
-					Type: "Team"
-					, Value: "force-pushers"
-				}, {
-					Type: "App"
-					, Value: "malterlib-review-bot"
-				}
-			]
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/malterlib"]
+			, ExcludeRefNames: []
+			, BypassActors: [{Actor: {Type: "Team", Value: "pushers"}, Mode: "Always"}, {Actor: {Type: "App", Value: "malterlib-review-bot"}, Mode: "Always"}]
+			, Rules: [MalterlibRepositoryPullRequestRule, {Type: "Update", AllowFetchAndMerge: false}]
+			, Enforcement: "Active"
 		}
-		, "favro": {
-			RequiresApprovingReviews: true
-			, RequiredApprovingReviewCount: 1
-			, DismissesStaleReviews: true
-			, BypassPullRequestAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}
-			]
-			, RequiresConversationResolution: true
-			, RequiresLinearHistory: false
-			, RestrictsPushes: true
-			, PushAllowances: [
-				{
-					Type: "Team"
-					, Value: "pushers"
-				}
-			]
-			, IsAdminEnforced: true
-			, AllowsForcePushes: false
-			, AllowsDeletions: false
-			, BypassForcePushAllowances: [
-				{
-					Type: "Team"
-					, Value: "force-pushers"
-				}
-			]
+		, "malterlib force pushes": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/malterlib"]
+			, ExcludeRefNames: []
+			, BypassActors: [{Actor: {Type: "Team", Value: "force-pushers"}, Mode: "Always"}, {Actor: {Type: "App", Value: "malterlib-review-bot"}, Mode: "Always"}]
+			, Rules: [{Type: "FastForwardOnly"}]
+			, Enforcement: "Active"
+		}
+		, "favro and hansoft": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/favro", "refs/heads/hansoft"]
+			, ExcludeRefNames: []
+			, BypassActors: [{Actor: {Type: "Team", Value: "pushers"}, Mode: "Always"}]
+			, Rules: [MalterlibRepositoryPullRequestRule, {Type: "Update", AllowFetchAndMerge: false}]
+			, Enforcement: "Active"
+		}
+		, "favro and hansoft force pushes": {
+			Target: "Branch"
+			, IncludeRefNames: ["refs/heads/favro", "refs/heads/hansoft"]
+			, ExcludeRefNames: []
+			, BypassActors: [{Actor: {Type: "Team", Value: "force-pushers"}, Mode: "Always"}]
+			, Rules: [{Type: "FastForwardOnly"}]
+			, Enforcement: "Active"
 		}
 	}
 	{
 		|
 		{
 			Repository.Policy undefined
-			Repository.Policy<BranchProtection> undefined
+			Repository.Policy<GenericRules> undefined
 		}
 	}
 
