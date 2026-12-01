@@ -1,27 +1,27 @@
 {
 	"../../Binaries/Malterlib/Linux/arm64": {
-		"Hash": "5383c224755c22c714b736e6cd49eccebe353cdc"
+		"Hash": "9ff0af75cd1bd555ff3979263659fb6e297678c0"
 	},
 	"../../Binaries/Malterlib/Linux/x64": {
-		"Hash": "9df60b5c2b9e99aa13f24e193d292234ddffe74b"
+		"Hash": "adacb14324dd42d58d66724e06680a8ff44c80db"
 	},
 	"../../Binaries/Malterlib/Linux/x86": {
-		"Hash": "cb29d8cfe4c5315f39b715ddd160794b74ff0397"
+		"Hash": "189cd95a14b7e9872886b6b6f35193a3eea5e413"
 	},
 	"../../Binaries/Malterlib/Windows/arm64": {
-		"Hash": "0c8b7d1ca577e827c19641e82ab0ed97192e71a2"
+		"Hash": "d396de64920b8b222a2b9addbeb163390cdc0cfc"
 	},
 	"../../Binaries/Malterlib/Windows/x64": {
-		"Hash": "6b4bb68f3966cc0f77808398c53b22cacc7e4c41"
+		"Hash": "e891766257ff92586a4cc674dde61e21dff33d7e"
 	},
 	"../../Binaries/Malterlib/Windows/x86": {
 		"Hash": "7cdb3b1406769b1895dc1225c31392f70a396c29"
 	},
 	"../../Binaries/Malterlib/macOS/arm64": {
-		"Hash": "85a804c1b212120673dde027de61be0077e83481"
+		"Hash": "910ecbc11eea2c8e2ad15e580694ba8b71f98221"
 	},
 	"../../Binaries/Malterlib/macOS/x64": {
-		"Hash": "40f488a6075b98f39e1ddb9b5afa1ea3ce46de6c"
+		"Hash": "40576cbe0e8db161c9dc0db481a0c3af4fa11486"
 	},
 	"../../Binaries/MalterlibLLVM/Linux/arm64": {
 		"Hash": "fe2993cf0e33bf945ed49d54bd11e5a08292202e"
@@ -90,7 +90,7 @@
 		"Hash": "7e380a71a168d0defc78c5f3bec31e9376e41d67"
 	},
 	"../BuildSystem": {
-		"Hash": "7ea791f9d50bff2e568dd644f7e7685b28c296e7"
+		"Hash": "e4ae8eaad7836a0974826f5503ce2f82c040a6da"
 	},
 	"../Cloud": {
 		"Hash": "39ff01e160f9d5c52e0f1d898aea5fb24767bb81"
