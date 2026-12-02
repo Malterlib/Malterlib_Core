@@ -1632,6 +1632,7 @@ void NSys::NFile::fg_SetAttributesOnLink(NMib::NStr::CStr const &_Filename, NMib
 #ifdef DPlatformFamily_Linux
 				// On glibc versions that implement lchmod with fchmodat2, a seccomp filter can reject fchmodat2 with EPERM while allowing chmod.
 				// Try the procfs fallback on EPERM and preserve the original error if the fallback fails, since EPERM can mean permission was denied.
+				// Linux builds link against an SDK glibc newer than 2.31, whose lchmod is implemented, so ENOSYS from the stub of older versions can't occur.
 				if (ErrNo == EPERM && fsg_ChangeModeOnLinkThroughProcFS(Filename, Mode))
 					ErrNo = 0;
 #endif
