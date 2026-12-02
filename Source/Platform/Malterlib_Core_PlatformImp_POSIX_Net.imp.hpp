@@ -1451,7 +1451,8 @@ auto CPOSIXSocketContext::f_ListenDatagram
 		DMibErrorNet(NMib::NPlatform::fg_FormatErrno("bind (listen)", Error));
 	}
 
-	// If setting the Unix socket mode fails, preserve that error even if unlinking the bound path also fails.
+	// If setting the Unix socket mode fails, preserve that error even if unlinking the bound path also fails. Two listeners on one path are
+	// a caller error, since preparing the second listen already removes the socket of the first.
 	auto CleanupBound = g_OnScopeExit / [&]
 		{
 			if (AddressType == ENetAddressType_Unix)
