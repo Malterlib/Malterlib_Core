@@ -1533,6 +1533,8 @@ static void fsg_DeleteStaleUnixListenFile(NStr::CStr const &_Path)
 		if (!NFile::CFile::fs_FileExists(_Path))
 			return;
 
+		// Every directory reparse point reads as a link here. A listen path names a socket of the application, so a directory reparse point
+		// other than a link at one, such as a cloud placeholder, is not supported.
 		NFile::EFileAttrib Attributes = NFile::CFile::fs_GetAttributesOnLink(_Path);
 		if ((Attributes & NFile::EFileAttrib_Directory) && !(Attributes & NFile::EFileAttrib_Link))
 			DMibErrorFile(NStr::CStr::CFormat("'{}' is a directory, not a unix socket") << _Path);
