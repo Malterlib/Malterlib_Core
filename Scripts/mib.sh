@@ -14,6 +14,10 @@ ExtraOptions=""
 
 export MalterlibProtectedEnvironment="MToolIsMalterlib;MalterlibProtectedEnvironment"
 
+# The Swift runtime that system frameworks load into MTool would otherwise catch a crash with an interactive backtracer that
+# waits on the terminal, so the command hangs instead of exiting
+export SWIFT_BACKTRACE=enable=no
+
 while true; do
 
 	export MToolIsMalterlib="true"
