@@ -406,6 +406,7 @@ Repository
 
 	Policy #<RemoveOther> {
 		BranchProtection: true
+		, GenericRules: true
 	}
 	{
 		|
@@ -586,6 +587,7 @@ Repository
 
 	Policy #<RemoveOther> {
 		BranchProtection: true
+		, GenericRules: true
 	}
 	{
 		|
