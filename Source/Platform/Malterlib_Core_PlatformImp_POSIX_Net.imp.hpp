@@ -680,11 +680,8 @@ auto CPOSIXSocketContext::fp_Connect
 
 			if (Error == EINPROGRESS)
 				bConnected = false;
-			else if (Error == EADDRNOTAVAIL && _pBindAddress && BindPort == 0)
-			{
-				--Retries;
+			else if (Error == EADDRNOTAVAIL && _pBindAddress && BindPort == 0 && --Retries)
 				continue;
-			}
 			else
 			{
 				ENetAddressType AddressType = _Address.f_GetType();
