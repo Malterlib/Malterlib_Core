@@ -77,8 +77,6 @@ SafeCallees:
   - fg_OneshotTimer
   - fg_OneshotTimerAbortable
   - TCDistributedActor
-  - f_WithTransaction
-  - f_WithReadTransaction
   - CTestCategoryScope
   - fg_CallSafeDispatched
   - fg_CallSafeDispatchedOn
@@ -186,33 +184,9 @@ CallbackLookupFunctions:
 # The functions that give the thread-local data of the thread that calls them,
 # also a part of it, by name, also after the names of the classes and
 # namespaces they are in, and of an operator or a conversion of a class.
-ThreadLocalFunctions:
-  - fg_ConcurrencyThreadLocal
-  - fg_SystemThreadLocal
-  - fg_DistributedAppThreadLocal
-  - CPromiseThreadLocal::f_ConcurrencyThreadLocal
-  - TCThreadLocal::f_Get
-  - TCThreadLocal::f_TryGet
-  - TCThreadLocal::f_GetForThread
-  - TCThreadLocal::operator->
-  - TCThreadLocal::operator&
-  - TCThreadLocal::operator t_CData *
-  - TCThreadLocalDynamic::f_Get
-  - TCThreadLocalDynamic::f_TryGet
-  - TCThreadLocalDynamic::f_GetForThread
-  - TCThreadLocalDynamic::operator->
-  - TCThreadLocalDynamic::operator&
-  - TCThreadLocalDynamic::operator t_CData *
-  - fg_NoResultException
-  - CAsyncResult::fs_ResultWasNotSetException
-  - CAsyncResult::fs_ActorCalledDeletedException
-  - CAsyncResult::fs_ActorAlreadyDestroyedException
-  - fg_RandomThreadLocal
-  - fg_SecureRandomThreadLocal
-  - fg_Random
-  - CActorDistributionManager::fs_GetCallingHostInfo
-  - fg_GetCallingHostInfo
-  - fg_GetCallingHostID
+# Malterlib's own accessors are declared DMibReturnsThreadLocal or
+# DMibReturnsGivenThreadLocal instead.
+ThreadLocalFunctions: []
 
 # The classes of thread-local data, every class a TCThreadLocal or
 # TCThreadLocalDynamic holds, by name, or qualified by the namespaces and

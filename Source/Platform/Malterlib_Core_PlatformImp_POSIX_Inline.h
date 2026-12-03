@@ -65,8 +65,8 @@ namespace NMib
 		umint fg_GetThreadLocal_Safe(umint _iVariable);
 
 		inline_always umint fg_GetThreadLocal(umint _iVariable);
-		inline_always void *fg_Thread_GetLocal(umint _iStorage);
-		inline_always void *fg_Thread_GetLocalAlwaysSet(umint _iStorage);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocal(umint _iStorage);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocalAlwaysSet(umint _iStorage);
 
 #if !defined(DPlatformFamily_Linux) || !defined(DMibConfig_LinuxOptimizeGlibcThreadLocals) || defined(DMibStaticThreadLocals)
 		inline_always umint fg_Thread_AllocLocalFast();
@@ -75,8 +75,8 @@ namespace NMib
 		inline_always void fg_Thread_FreeLocalFast(umint _iStorage);
 		inline_always void fg_Thread_SetLocalFast(umint _iStorage, void *_pData);
 		inline_always void fg_Thread_SetLocalFast(umint _ThreadID, umint _iStorage, void *_pData);
-		inline_always void *fg_Thread_GetLocalFast(umint _iVariable);
-		inline_always void *fg_Thread_GetLocalAlwaysSetFast(umint _iStorage);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocalFast(umint _iVariable);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocalAlwaysSetFast(umint _iStorage);
 		inline_always void *fg_Thread_GetCurrent();
 		inline_always umint fg_Thread_GetCurrentUID();
 

@@ -53,10 +53,10 @@ namespace NMib
 			inline_always tf_CType fg_GetTebData(umint _iIndex);
 		}
 
-		inline_always void *fg_Thread_GetLocal(umint _iStorage);
-		inline_always void *fg_Thread_GetLocalAlwaysSet(umint _iStorage);
-		inline_always void *fg_Thread_GetLocalFast(umint _iStorage);
-		inline_always void *fg_Thread_GetLocalAlwaysSetFast(umint _iStorage);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocal(umint _iStorage);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocalAlwaysSet(umint _iStorage);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocalFast(umint _iStorage);
+		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocalAlwaysSetFast(umint _iStorage);
 		inline_always umint fg_Thread_GetCurrentUID();
 		inline_always umint fg_Thread_GetCurrentUIDAlternate();
 	}

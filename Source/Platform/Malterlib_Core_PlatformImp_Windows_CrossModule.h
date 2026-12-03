@@ -31,7 +31,7 @@ namespace NMib::NThread::NPlatform
 		static void fs_FreeThreadLocal(uint32 _ThreadLocalID);
 		static bool fs_SetThreadLocal(uint32 _ThreadLocalID, void *_pValue);
 
-		static CWindowsCrossModuleThreadInfo *fs_GetOrCreateThreadInfo();
+		DMibReturnsThreadLocal static CWindowsCrossModuleThreadInfo *fs_GetOrCreateThreadInfo();
 		static CWindowsCrossModuleThreadInfo *fs_CreateThreadInfo(umint _ThreadID);
 		static void fs_DestroyThreadInfo();
 

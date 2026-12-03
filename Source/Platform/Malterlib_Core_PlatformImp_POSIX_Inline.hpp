@@ -271,6 +271,7 @@ namespace NMib::NSys
 #endif
 	}
 
+	// NOLINTBEGIN(malterlib-thread-local-storage): the thread-local storage primitive, an axiom no list proves: what it returns is the calling thread's slot, which only the platform's storage tells
 	inline_always void *fg_Thread_GetLocal(umint _iStorage)
 	{
 		return (void *)fg_GetThreadLocal(_iStorage);
@@ -342,6 +343,7 @@ namespace NMib::NSys
 		return fg_Thread_GetLocalAlwaysSet(_iStorage);
 #endif
 	}
+	// NOLINTEND(malterlib-thread-local-storage)
 
 	inline_always void *fg_Thread_GetCurrent()
 	{

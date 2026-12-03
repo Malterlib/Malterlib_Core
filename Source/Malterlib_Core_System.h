@@ -43,7 +43,7 @@ namespace NMib
 		~CPromiseThreadLocal();
 #endif
 
-		NConcurrency::CConcurrencyThreadLocal &f_ConcurrencyThreadLocal();
+		DMibReturnsThreadLocal NConcurrency::CConcurrencyThreadLocal &f_ConcurrencyThreadLocal();
 		void f_PushAllocation(void *_pAllocation);
 		void *f_PopAllocation();
 
@@ -95,8 +95,8 @@ namespace NMib
 	};
 
 	bool fg_SystemThreadLocalWasCreated();
-	mark_nodebug inline_always_lto CSystemThreadLocal &fg_SystemThreadLocal();
-	CSystemThreadLocal &fg_SystemThreadLocal(umint _ThreadID);
+	DMibReturnsThreadLocal mark_nodebug inline_always_lto CSystemThreadLocal &fg_SystemThreadLocal();
+	DMibReturnsGivenThreadLocal CSystemThreadLocal &fg_SystemThreadLocal(umint _ThreadID);
 	void fg_SystemThreadInit();
 	void fg_MaybeSystemThreadInit();
 
@@ -306,7 +306,7 @@ namespace NMib
 		void f_ThreadLocalSetThreadName(umint _ThreadID, ch8 const *_pName);
 		void f_ThreadLocalDescribeOtherThreads();
 #endif
-		void *f_ThreadLocalGet(void *_pStorageIndex);
+		DMibReturnsThreadLocal void *f_ThreadLocalGet(void *_pStorageIndex);
 		void f_ThreadLocalReinitForThread(void *_pStorageIndex);
 		void f_ThreadLocalDestroyForThread(void *_pStorageIndex);
 		void f_ThreadLocalSet(void *_pStorageIndex, void *_pValue);

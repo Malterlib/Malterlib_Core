@@ -596,6 +596,7 @@ void NSys::fg_Thread_SetLocal(umint _ThreadID, umint _iStorage, void *_pData)
 #	endif
 }
 
+// NOLINTBEGIN(malterlib-thread-local-storage): the thread-local storage primitive, an axiom no list proves: of the calling thread its own slot, of another the platform's storage of that thread
 void *NSys::fg_Thread_GetLocal(umint _ThreadID, umint _iStorage)
 {
 	if (NSys::fg_Thread_GetCurrentUID() == _ThreadID)
@@ -612,6 +613,7 @@ void *NSys::fg_Thread_GetLocal(umint _ThreadID, umint _iStorage)
 
 	return nullptr;
 }
+// NOLINTEND(malterlib-thread-local-storage)
 
 #endif
 

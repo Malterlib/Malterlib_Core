@@ -187,19 +187,19 @@ namespace NMib
 		void fg_Thread_SetLocal(umint _iStorage, void *_pData);
 		void fg_Thread_SetLocalDestructor(umint _ThreadID, umint _iStorage, void *_pData);
 		void fg_Thread_SetLocal(umint _ThreadID, umint _iStorage, void *_pData);
-		void *fg_Thread_GetLocal(umint _ThreadID, umint _iStorage);
-		void *fg_Thread_GetLocal(umint _iStorage);
-		void *fg_Thread_GetLocalAlwaysSet(umint _iStorage);
-		void *fg_Thread_GetLocalAlwaysSet(umint _ThreadID, umint _iStorage);
+		DMibReturnsGivenThreadLocal void *fg_Thread_GetLocal(umint _ThreadID, umint _iStorage);
+		DMibReturnsThreadLocal void *fg_Thread_GetLocal(umint _iStorage);
+		DMibReturnsThreadLocal void *fg_Thread_GetLocalAlwaysSet(umint _iStorage);
+		DMibReturnsGivenThreadLocal void *fg_Thread_GetLocalAlwaysSet(umint _ThreadID, umint _iStorage);
 
 		umint fg_Thread_AllocLocalFast();
 		void fg_Thread_FreeLocalFast(umint _iStorage);
 		void fg_Thread_SetLocalFast(umint _iStorage, void *_pData);
 		void fg_Thread_SetLocalFast(umint _ThreadID, umint _iStorage, void *_pData);
-		void *fg_Thread_GetLocalFast(umint _iStorage);
-		void *fg_Thread_GetLocalFast(umint _ThreadID, umint _iStorage);
-		void *fg_Thread_GetLocalAlwaysSetFast(umint _iStorage);
-		void *fg_Thread_GetLocalAlwaysSetFast(umint _ThreadID, umint _iStorage);
+		DMibReturnsThreadLocal void *fg_Thread_GetLocalFast(umint _iStorage);
+		DMibReturnsGivenThreadLocal void *fg_Thread_GetLocalFast(umint _ThreadID, umint _iStorage);
+		DMibReturnsThreadLocal void *fg_Thread_GetLocalAlwaysSetFast(umint _iStorage);
+		DMibReturnsGivenThreadLocal void *fg_Thread_GetLocalAlwaysSetFast(umint _ThreadID, umint _iStorage);
 
 #if defined(DPlatformFamily_Linux) || (defined(DPlatformFamily_macOS) && defined(DMibConfig_PThreadIntrospection))
 		bool fg_Thread_GetLocalsDestroyed(umint _iPerThread);

@@ -156,9 +156,9 @@ namespace NMib
 			CAutoRandom();
 		};
 
-		CRandomShiftRNG &fg_RandomThreadLocal();
+		DMibReturnsThreadLocal CRandomShiftRNG &fg_RandomThreadLocal();
 
-		NCryptography::CSecureRandom &fg_SecureRandomThreadLocal();
+		DMibReturnsThreadLocal NCryptography::CSecureRandom &fg_SecureRandomThreadLocal();
 
 		static inline_small int32 fg_GetRandom();
 
@@ -176,7 +176,7 @@ namespace NMib
 
 		static inline_small void fg_SetRanmomSeed(aint _Seed);
 
-		static inline_small CRandomShiftRNG &fg_Random();
+		DMibReturnsThreadLocal static inline_small CRandomShiftRNG &fg_Random();
 
 		template <typename tf_CIntType>
 		tf_CIntType fg_GetHighEntropyRandomInteger();
@@ -245,16 +245,16 @@ namespace NMib
 		constexpr inline_always CIteratorEndSentinel end(tf_CContainer &&_Container, TCEnableIf<!NTraits::cIsVoid<decltype(_Container.f_GetIterator())>, bool> _bHasIterator = true);
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *begin(TCVector<tf_CType> &_Container);
+		constexpr inline_always tf_CType *begin(DMibReturnsPart() TCVector<tf_CType> &_Container);
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *begin(TCVector<tf_CType> const &_Container);
+		constexpr inline_always tf_CType const *begin(DMibReturnsPart() TCVector<tf_CType> const &_Container);
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *end(TCVector<tf_CType> &_Container);
+		constexpr inline_always tf_CType *end(DMibReturnsPart() TCVector<tf_CType> &_Container);
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *end(TCVector<tf_CType> const &_Container);
+		constexpr inline_always tf_CType const *end(DMibReturnsPart() TCVector<tf_CType> const &_Container);
 	}
 
 	namespace NStr
