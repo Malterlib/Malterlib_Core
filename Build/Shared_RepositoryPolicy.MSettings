@@ -339,6 +339,11 @@ Property
 
 	MalterlibPublicRepositories =+ `@(MalterlibRepositoryOrganization)/Malterlib_Core`
 
+	// The repositories with merge commits in the history of master. GitHub checks the whole history of a branch that a push
+	// creates, so linear history on every branch would refuse every new branch in them. They require it on their long-lived
+	// branches only.
+	MalterlibRepositoriesWithMerges: [string] = ["Core", "Container", "Process", "Thread", "Time", "Web"]->ForEach(&f_GetMalterlibRepositoryNameFromModules)
+
 	MalterlibRepositoryPullRequestRule: type(NRepositoryPolicy::NGenericRule::CRule_PullRequest) = {
 		Type: "PullRequest"
 		, RequiredApprovingReviewCount: 1
@@ -421,7 +426,7 @@ Repository
 	Policy #<GenericRules> {
 		"Linear history": {
 			Target: "Branch"
-			, IncludeRefNames: ["~ALL"]
+			, IncludeRefNames: (MalterlibRepositoriesWithMerges->ContainsListElement(MalterlibRepositoryName) ? ["refs/heads/master", "refs/heads/favro", "refs/heads/hansoft"] : ["~ALL"])
 			, ExcludeRefNames: []
 			, BypassActors: []
 			, Rules: [{Type: "LinearHistory"}]
