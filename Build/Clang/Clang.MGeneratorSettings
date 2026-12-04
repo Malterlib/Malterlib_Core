@@ -794,6 +794,15 @@ GeneratorSetting
 		, Type: "unique"
 	}
 
+	Compile_StrictAliasing =+ {
+		Flags: Compile.StrictAliasing->SwitchWithError(
+			"Unsupported option: "
+			, true, "-fstrict-aliasing"
+			, false, "-fno-strict-aliasing"
+		)
+		, Type: "unique"
+	}
+
 	Compile_WarningsAsErrors =+ {
 		Flags: Compile.WarningsAsErrors->SwitchWithError(
 			"Unsupported option: "
