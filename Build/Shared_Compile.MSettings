@@ -1255,6 +1255,7 @@ Compile
 
 	AllCPUSubTypes: bool?
 	StackGuard: bool?
+	StrictAliasing: bool?
 
 	DwarfDebugFlags: string?
 
