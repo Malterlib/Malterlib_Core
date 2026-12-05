@@ -427,13 +427,13 @@ namespace NMib
 
 	template <typename t_CType>
 	mark_nodebug TCLambdaMover<t_CType>::TCLambdaMover(TCLambdaMover const &_Other)
-		: mp_Type(fg_Move(fg_RemoveQualifiers(_Other.mp_Type)))
+		: mp_Type(fg_Move(_Other.mp_Type))
 	{
 	}
 
 	template <typename t_CType>
 	mark_nodebug TCLambdaMover<t_CType>::TCLambdaMover(TCLambdaMover &_Other)
-		: mp_Type(fg_Move(fg_RemoveQualifiers(_Other.mp_Type)))
+		: mp_Type(fg_Move(_Other.mp_Type))
 	{
 	}
 
@@ -446,7 +446,7 @@ namespace NMib
 	template <typename t_CType>
 	mark_nodebug t_CType &TCLambdaMover<t_CType>::operator * () const
 	{
-		return fg_RemoveQualifiers(mp_Type);
+		return mp_Type;
 	}
 
 	template <typename tf_CType>

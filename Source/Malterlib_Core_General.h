@@ -433,7 +433,7 @@ namespace NMib
 		mark_nodebug t_CType &operator * () const;
 
 	private:
-		t_CType mp_Type;
+		mutable t_CType mp_Type;
 	};
 
 	template <typename tf_CType>
