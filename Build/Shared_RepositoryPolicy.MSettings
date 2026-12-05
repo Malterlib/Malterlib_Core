@@ -325,6 +325,9 @@ Property
 	MalterlibRepositoryOrganization: string = Repository.MalterlibRoot->GetFile()
 	MalterlibRepositoryName: string = `@(Repository.MalterlibRoot->GetFile())/@(Repository.URL->GetFileNoExt())`
 
+	f_GetMalterlibRepositoryNameFromModules function(string _Name) [string] = []
+	f_GetMalterlibRepositoryNameFromModules =+ `@(MalterlibRepositoryOrganization)/Malterlib_@(_Name)`
+
 	f_GetMalterlibPublicRepositoryNameFromModules function(string _Name) [string] = []
 	f_GetMalterlibPublicRepositoryNameFromModules =+ `@(MalterlibRepositoryOrganization)/Malterlib_@(_Name)`
 	{
