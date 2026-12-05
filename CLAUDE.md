@@ -300,6 +300,8 @@ and in terminals, so write it to read well unrendered.
   of a commit whose point is a new API, not to list what the commit touched.
 - A commit that is one part of a change across repositories describes its own diff, and names the change it serves where
   that is its reason.
+- Add no `Co-Authored-By` or `Claude-Session` trailer for an AI assistant that wrote the commit or helped with it. The
+  trailers of upstream contributors in an `External` fork stay, as the next item says.
 - In an `External` fork, a patch's subject may follow the conventions of its upstream, such as a `component:` prefix,
   and its body follows these. Keep the trailers of upstream contributors, such as `Signed-off-by` and `Co-Authored-By`,
   and git's form of a revert. A commit cherry-picked from upstream keeps its upstream message.
