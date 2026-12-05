@@ -1400,6 +1400,20 @@ GeneratorSetting
 		, Type: "multiple"
 	}
 
+	Compile_AppleSDKStampFile =+ {
+		Flags: ["-Xclang", `-fdepfile-entry=@(Compile.AppleSDKStampFile)`]
+		, Type: "multiple"
+	}
+	{
+		|
+		{
+			Compile.Type "C"
+			Compile.Type "C++"
+			Compile.Type "ObjC"
+			Compile.Type "ObjC++"
+		}
+	}
+
 	Compile_StructMemberAlignment =+ {
 		Flags: Compile.StructMemberAlignment->SwitchWithError(
 			"Unsupported option: "

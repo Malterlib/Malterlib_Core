@@ -330,6 +330,19 @@ GeneratorSetting
 	}
 }
 
+// Both assembly modes use a direct SDK stamp dependency because plain assembly writes no depfile entry.
+// DriverKit's iig also uses a direct dependency because it receives no -fdepfile-entry flag.
+GeneratorSetting
+{
+	|
+	{
+		Compile.Type "Assembler"
+		Compile.Type "DriverKitInterface"
+	}
+
+	Compile_AppleSDKStampFile #<Build.implicit_dependencies> =+ Compile.AppleSDKStampFile
+}
+
 Target
 {
 	AllFiles: [string] = []

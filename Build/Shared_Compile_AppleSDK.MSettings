@@ -1,0 +1,118 @@
+// Copyright © Unbroken AB
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// Xcode can replace an SDK in place with files older than existing build outputs. Ninja tracks a stamp that changes
+// with the SDK path or the recorded digests of SDKSettings.json, SystemVersion.plist and the version.plist next to the
+// build's developer directory. Reading these files by digest makes content changes trigger regeneration.
+
+Property
+{
+	MalterlibAppleSDKStamp: bool = false
+	MalterlibAppleSDKStamp true
+	{
+		&
+		{
+			GeneratorFamily "Ninja"
+			LanguageFamily "Native"
+			|
+			{
+				PlatformFamily "macOS"
+				PlatformFamily "iOS"
+			}
+		}
+	}
+
+	f_MalterlibSDKPath function(string _SDKRoot) string
+	f_MalterlibSDKPath _SDKRoot
+	{
+		!!_SDKRoot->IsAbsolute() true
+	}
+	f_MalterlibSDKPath _SDKRoot->MakeAbsolute(Malterlib_MacOSSDKsRoot)
+	{
+		&
+		{
+			!_SDKRoot->IsAbsolute() true
+			_SDKRoot->EndsWith(".sdk") true
+		}
+	}
+	f_MalterlibSDKPath `@(_SDKRoot).sdk`->MakeAbsolute(Malterlib_MacOSSDKsRoot)
+	{
+		&
+		{
+			!_SDKRoot->IsAbsolute() true
+			!_SDKRoot->EndsWith(".sdk") true
+		}
+	}
+
+	MalterlibAppleSDKPath: string = Target.SDKRoot->f_MalterlibSDKPath()
+
+	MalterlibAppleSDKStampFile: string = GeneratedGlobalDirectory / `AppleSDK/@(MalterlibAppleSDKPath->GetFileNoExt())-@(MalterlibAppleSDKPath->HashSHA256(8)).json`
+
+	MalterlibAppleSDKSettingsFile: string = MalterlibAppleSDKPath / "SDKSettings.json"
+	// DriverKit has no SystemVersion.plist.
+	MalterlibAppleSDKSystemVersionFile: string = MalterlibAppleSDKPath / "System/Library/CoreServices/SystemVersion.plist"
+	// Command Line Tools have no version.plist.
+	MalterlibAppleSDKXcodeVersionFile: string = Malterlib_MacOSDeveloperLocaction->GetPath() / "version.plist"
+
+	// Hash available metadata so generation can include configurations with missing SDKs.
+	MalterlibAppleSDKIdentity: any = {}
+	MalterlibAppleSDKIdentity {
+		SDK: MalterlibAppleSDKPath
+	}
+	MalterlibAppleSDKIdentity #<SDKSettings> MalterlibAppleSDKSettingsFile->ReadFile(true)->HashSHA256()
+	{
+		!!MalterlibAppleSDKSettingsFile->FileExists() true
+	}
+	MalterlibAppleSDKIdentity #<SystemVersion> MalterlibAppleSDKSystemVersionFile->ReadFile(true)->HashSHA256()
+	{
+		!!MalterlibAppleSDKSystemVersionFile->FileExists() true
+	}
+	MalterlibAppleSDKIdentity #<Xcode> MalterlibAppleSDKXcodeVersionFile->ReadFile(true)->HashSHA256()
+	{
+		!!MalterlibAppleSDKXcodeVersionFile->FileExists() true
+	}
+}
+
+%Group "~Automatic/AppleSDK"
+{
+	%GenerateFile "AppleSDK"
+	{
+		GenerateFile
+		{
+			Name MalterlibAppleSDKStampFile
+			Contents MalterlibAppleSDKIdentity->ToString()
+			UnicodeBOM false
+			UnixLineEnds true
+		}
+	}
+}
+
+Target
+{
+	ExtraGroups =+ "~Automatic/AppleSDK"
+	{
+		!!MalterlibAppleSDKStamp true
+	}
+}
+
+Compile
+{
+	AppleSDKStampFile: string?
+	AppleSDKStampFile Target:Property.MalterlibAppleSDKStampFile
+	{
+		&
+		{
+			this.Type "File"
+			MalterlibAppleSDKStamp true
+			|
+			{
+				Compile.Type "C"
+				Compile.Type "C++"
+				Compile.Type "ObjC"
+				Compile.Type "ObjC++"
+				Compile.Type "Assembler"
+				Compile.Type "DriverKitInterface"
+			}
+		}
+	}
+}

@@ -3387,6 +3387,7 @@ Compile
 
 Import "Shared_Compile_MalterlibFS.MSettings"
 Import "Shared_Compile_MalterlibTidy.MSettings"
+Import "Shared_Compile_AppleSDK.MSettings"
 
 Compile
 {

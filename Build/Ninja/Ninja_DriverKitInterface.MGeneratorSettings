@@ -109,7 +109,7 @@ GeneratorSetting
 	}
 
 	Compile_SDKRoot =+ {
-		Flags: ["-isysroot", Compile.SDKRoot->GeneratorSetting.f_GetSDKPath()]
+		Flags: ["-isysroot", Compile.SDKRoot->f_MalterlibSDKPath()]
 	}
 
 	Compile_Type =+ {

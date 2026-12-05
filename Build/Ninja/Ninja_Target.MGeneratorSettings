@@ -302,6 +302,16 @@ GeneratorSetting
 		}
 	}
 
+	// The link can resolve libraries through the SDK passed with -isysroot.
+	Ninja_TargetImplicitInputs =+ MalterlibAppleSDKStampFile
+	{
+		&
+		{
+			TargetIsExecutable true
+			MalterlibAppleSDKStamp true
+		}
+	}
+
 	// The first and last objects are passed outside the input list; their entries that are not
 	// flags are files the link depends on
 	f_Ninja_ObjectListInputs function(string _Entry) [string] = []
@@ -1005,40 +1015,17 @@ GeneratorSetting
 		!!Selection _Tool
 	}
 
-	// Calculate SDK path: use directly if absolute, otherwise prepend Malterlib_MacOSSDKsRoot
-	f_GetSDKPath function(string _SDKRoot) string
-	f_GetSDKPath _SDKRoot
-	{
-		!!_SDKRoot->IsAbsolute() true
-	}
-	f_GetSDKPath _SDKRoot->MakeAbsolute(Malterlib_MacOSSDKsRoot)
-	{
-		&
-		{
-			!_SDKRoot->IsAbsolute() true
-			_SDKRoot->EndsWith(".sdk") true
-		}
-	}
-	f_GetSDKPath `@(_SDKRoot).sdk`->MakeAbsolute(Malterlib_MacOSSDKsRoot)
-	{
-		&
-		{
-			!_SDKRoot->IsAbsolute() true
-			!_SDKRoot->EndsWith(".sdk") true
-		}
-	}
-
 	Target_SDKRoot =+ GeneratorSetting.f_SetSharedFlags(
 		[
 			{
 				Tools: ["clang", "clang++", "ld", "ld.lld", "lld"]
-				, Flags: ["-isysroot", Target.SDKRoot->GeneratorSetting.f_GetSDKPath()]
+				, Flags: ["-isysroot", Target.SDKRoot->f_MalterlibSDKPath()]
 			}, {
 				Tools: ["swift"]
-				, Flags: ["-sdk", Target.SDKRoot->GeneratorSetting.f_GetSDKPath()]
+				, Flags: ["-sdk", Target.SDKRoot->f_MalterlibSDKPath()]
 			}, {
 				Tools: ["libtool"]
-				, Flags: ["-syslibroot", Target.SDKRoot->GeneratorSetting.f_GetSDKPath()]
+				, Flags: ["-syslibroot", Target.SDKRoot->f_MalterlibSDKPath()]
 			}, {
 				Tools: ["llvm-ar"]
 				, Flags: []
@@ -1050,7 +1037,7 @@ GeneratorSetting
 	)
 
 	Target_SDKRoot #<Rule.environment> =+ {
-		"SDKROOT": Target.SDKRoot->GeneratorSetting.f_GetSDKPath()
+		"SDKROOT": Target.SDKRoot->f_MalterlibSDKPath()
 	}
 	{
 		!Target.CommandLine_TargetEnvironment false

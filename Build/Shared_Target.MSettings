@@ -4137,6 +4137,20 @@ Property
 		}
 	}
 
+	// The SDK stamp makes icon compilation rerun when the configured Xcode's version.plist changes.
+	// The script finds actool on PATH.
+	MalterlibPostBuildScriptInputs =+ MalterlibAppleSDKStampFile
+	{
+		&
+		{
+			PlatformIsDarwin true
+			Target.Type "UIExecutable"
+			!MalterlibExeIcon undefined
+			MalterlibExeIcon->GetExtension() "icon"
+			MalterlibAppleSDKStamp true
+		}
+	}
+
 	MalterlibBundleDebugLogation: string = MalterlibFinalModuleDestinationPath
 
 	MalterlibPostBuildScriptPreSignMalterlibExeMainNibFilePath: string = MalterlibExeMainNibFile->GetLastPaths(2)
