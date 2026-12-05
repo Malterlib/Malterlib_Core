@@ -643,6 +643,7 @@ auto CPOSIXSocketContext::fp_Connect
 			}
 		}
 
+		// On macOS, connecting a virtio socket binds it and refuses a socket that is already bound, so virtio clients take no bind address.
 		if (_pBindAddress)
 		{
 			int bReuse = 1;
@@ -1149,6 +1150,10 @@ void NSys::NNetwork::fg_SetSendWindow(void *_pSocket, umint _nBytes, bool _bConf
 	if (pSocket->m_FD == -1 || !_nBytes)
 		return;
 	if (!_bConfigured && pSocket->m_AddressType != ENetAddressType_Unix)
+		return;
+
+	// Virtio sockets reject larger socket buffers with ENOBUFS, so they keep the buffers of the virtio transport.
+	if (pSocket->m_AddressType == ENetAddressType_VSock)
 		return;
 
 	if (!pSocket->m_pIo->f_SendWindowBuffersEnabled())

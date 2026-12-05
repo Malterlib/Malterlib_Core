@@ -49,6 +49,8 @@ inline auto CRuntimeNetAddress::fs_FromNative(void const *_pAddress, umint _Size
 #ifndef DPlatformFamily_Windows
 	if (pAddress->sa_family == AF_VSOCK && _Size >= sizeof(sockaddr_vm))
 	{
+		// A virtio socket address holds only the context ID and the port. Routing flags such as VMADDR_FLAG_TO_HOST, which route between
+		// sibling VMs through the host, are not supported.
 		auto const &Native = *static_cast<sockaddr_vm const *>(_pAddress);
 		return fg_Construct(CVSockAddress({.m_ContextID = Native.svm_cid, .m_Port = Native.svm_port}));
 	}
