@@ -1990,7 +1990,8 @@ auto CPOSIXSocketContext::fp_InheritHandle(void *_pOSSocket, EPOSIXSocketMode _M
 	int FileDescriptor = int(aint(_pOSSocket));
 
 	// Reads and writes must stay non-blocking even when another API supplies a blocking descriptor. Ownership transfers on entry, so close
-	// the descriptor if making it non-blocking fails.
+	// the descriptor if making it non-blocking fails. Descriptors that share the open file description share O_NONBLOCK, so the caller
+	// must not keep using a duplicate of the descriptor.
 	{
 		int Flags;
 		if ((Flags = fcntl(FileDescriptor, F_GETFL)) == -1 || fcntl(FileDescriptor, F_SETFL, Flags | O_NONBLOCK) == -1)
