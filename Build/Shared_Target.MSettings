@@ -2607,16 +2607,8 @@ Target
 			PlatformFamily "macOS"
 		}
 	}
-	SDKRoot `MacOSX@((MalterlibMaxSupportedMacOSVersion == "Latest") ? "" : @(MalterlibMaxSupportedMacOSVersion))`
-	{
-		&
-		{
-			Target.SDKRoot undefined
-			PlatformFamily "macOS"
-		}
-	}
 
-	SDKRoot `iPhoneOS@(MalterlibMaxSupportediOSVersion)`
+	SDKRoot `iPhoneOS@((MalterlibMaxSupportediOSVersion == "Latest") ? "" : @(MalterlibMaxSupportediOSVersion))`
 	{
 		&
 		{
