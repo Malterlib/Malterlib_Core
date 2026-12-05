@@ -25,6 +25,7 @@ auto CPOSIXSocketContext::f_PrepareResolveAddress(NStr::CStr const &_Address, NS
 	}
 	else if (_Address.f_StartsWith("VSOCK:"))
 	{
+		// As the UNIX: prefix does, the VSOCK: prefix selects an address type, so a host named VSOCK can't be resolved by name.
 		auto Address = CVSockAddress::fs_Parse(_Address, _bThrowOnError);
 		if (!Address)
 			return nullptr;
