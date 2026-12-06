@@ -62,6 +62,8 @@ namespace NMib::NSys::NPrivate
 
 namespace NMib::NSys
 {
+	// NOLINTBEGIN(malterlib-thread-local-storage): the thread-local storage primitive, an axiom no list proves: what it returns is the calling thread's slot, which only the
+	// platform's storage tells
 	inline_always void *fg_Thread_GetLocal(umint _iStorage)
 	{
 		using namespace NMib::NThread::NPlatform;
@@ -100,6 +102,7 @@ namespace NMib::NSys
 		DMibFastCheck(_iStorage <= CWindowsThreadLocals::CWindowsThreadLocals::ms_ThreadLocalsMaxOffset);
 		return NPrivate::fg_GetTebData<void *>(_iStorage);
 	}
+	// NOLINTEND(malterlib-thread-local-storage)
 
 	inline_always umint fg_Thread_GetCurrentUID()
 	{

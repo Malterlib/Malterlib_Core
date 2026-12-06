@@ -677,6 +677,8 @@ void NSys::fg_Thread_SetLocal(umint _ThreadID, umint _iStorage, void *_pData)
 	pThreadLocal->f_Exchange((umint)_pData);
 }
 
+// NOLINTBEGIN(malterlib-thread-local-storage): the thread-local storage primitive, an axiom no list proves: of the calling thread its own slot, of another the
+// platform's storage of that thread
 void *NSys::fg_Thread_GetLocal(umint _ThreadID, umint _iStorage)
 {
 	if (NSys::fg_Thread_GetCurrentUID() == _ThreadID)
@@ -684,6 +686,7 @@ void *NSys::fg_Thread_GetLocal(umint _ThreadID, umint _iStorage)
 	NAtomic::TCAtomic<umint> *pThreadLocal = (NAtomic::TCAtomic<umint> *)((uint8 *)_ThreadID DAddThreadSelfOffset + smint(_iStorage));
 	return (void *)pThreadLocal->f_Load();
 }
+// NOLINTEND(malterlib-thread-local-storage)
 
 #else
 __thread pid_t g_MalterlibCurrentTID = 0;

@@ -1977,6 +1977,8 @@ umint g_OffsetThreadLocalOffset = 0xf94;
 
 thread_local umint g_DebugTIB = (umint)fg_GetTEB();
 
+// NOLINTBEGIN(malterlib-thread-local-storage): the thread-local storage primitive, an axiom no list proves: of the calling thread its own slot, of another the
+// platform's storage of that thread
 void *NSys::fg_Thread_GetLocal(umint _ThreadID, umint _iStorage)
 {
 	if (NSys::fg_Thread_GetCurrentUID() == _ThreadID)
@@ -1992,6 +1994,7 @@ void *NSys::fg_Thread_GetLocalAlwaysSet(umint _ThreadID, umint _iStorage)
 
 	return fg_GetThreadLocalForOtherThread(_ThreadID, _iStorage);
 }
+// NOLINTEND(malterlib-thread-local-storage)
 
 umint NSys::fg_Thread_AllocLocalFast()
 {
@@ -2025,6 +2028,8 @@ void NSys::fg_Thread_SetLocalFast(umint _ThreadID, umint _iStorage, void *_pData
 	fg_SetThreadLocalForOtherThreadFast(_ThreadID, _iStorage, _pData);
 }
 
+// NOLINTBEGIN(malterlib-thread-local-storage): the thread-local storage primitive, an axiom no list proves: of the calling thread its own slot, of another the
+// platform's storage of that thread
 void *NSys::fg_Thread_GetLocalFast(umint _ThreadID, umint _iStorage)
 {
 	if (NSys::fg_Thread_GetCurrentUID() == _ThreadID)
@@ -2040,6 +2045,7 @@ void *NSys::fg_Thread_GetLocalAlwaysSetFast(umint _ThreadID, umint _iStorage)
 
 	return fg_GetThreadLocalForOtherThreadFast(_ThreadID, _iStorage);
 }
+// NOLINTEND(malterlib-thread-local-storage)
 
 bool fg_Win32_RunningWine()
 {
