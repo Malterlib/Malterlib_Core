@@ -366,49 +366,49 @@ namespace NMib
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType &_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType &_In)
 	{
 		return _In;
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const &_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const &_In)
 	{
 		return const_cast<tf_CType &>(_In);
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType volatile &_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType volatile &_In)
 	{
 		return const_cast<tf_CType &>(_In);
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const volatile &_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const volatile &_In)
 	{
 		return const_cast<tf_CType &>(_In);
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType &&_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType &&_In)
 	{
 		return fg_Move(_In);
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const &&_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const &&_In)
 	{
 		return fg_Move(const_cast<tf_CType &>(_In));
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType volatile &&_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType volatile &&_In)
 	{
 		return fg_Move(const_cast<tf_CType &>(_In));
 	}
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const volatile &&_In)
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const volatile &&_In)
 	{
 		return fg_Move(const_cast<tf_CType &>(_In));
 	}

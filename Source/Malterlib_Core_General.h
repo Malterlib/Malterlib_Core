@@ -398,28 +398,28 @@ namespace NMib
 	};
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType &_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType &_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const &_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const &_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType volatile &_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType volatile &_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const volatile &_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const volatile &_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType &&_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType &&_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const &&_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const &&_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType volatile &&_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType volatile &&_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const volatile &&_In);
+	mark_nodebug constexpr inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const volatile &&_In);
 
 	template <typename t_CType>
 	struct TCLambdaMover
