@@ -1621,6 +1621,10 @@ void NSys::NFile::fg_SetAttributesOnLink(NMib::NStr::CStr const &_Filename, NMib
 		DMibErrorFile(NPlatform::fg_FormatErrno(CStr::CFormat("lstat('{}') when setting file attributes") << Filename, errno));
 
 	// Set the mode...
+#ifdef DPlatformFamily_Linux
+	// A symbolic link has no mode of its own on Linux: it is always 0777, nothing uses it, and lchmod of a link fails with EOPNOTSUPP.
+	if (!S_ISLNK(Stats.st_mode))
+#endif
 	{
 		uint32 Mode = fg_MalterlibAttributesToMode(_Attributes, Stats.st_mode);
 
