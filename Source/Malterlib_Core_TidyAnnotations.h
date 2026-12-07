@@ -15,6 +15,12 @@
 //   an intrusive free list of the entries a pool owns; or a pointer member, or a pointer or reference parameter of a member function,
 //   that points to one, or a member function of its result. What is taken from it is then kept as an entry of Member. Verified
 //   function by function against declarations: only null, a lookup into Member, or a value declared so is put in it.
+// DMibActorEntryCleared(Member): a pointer member that holds null or an entry of Member, a collection member of the same object that
+//   may lose entries at any time, because every removal from Member clears it, when it points to the removed entry, in the same
+//   synchronous step. Verified at each removal and each store: only null or an entry looked up in the same step is put in it. Not
+//   together with DMibActorEntriesOf or DMibStaticStorage.
+// DMibRemovesNoEntries: a non-const member function of a collection class that removes no entry of its object and gives no
+//   non-const view of it away, so a call of it on a DMibActorEntries member isn't a removal. Verified where its body is seen.
 // DMibActorPhase(Phases...): a function that only runs in one of the phases. Overrides inherit it.
 // DMibActorPhaseEntry(Phase): sets the flag of the phase, then runs it.
 // DMibActorPhaseFlag(Phase): the flag of the phase, or what returns it.
@@ -77,10 +83,16 @@
 //   a member function runs on. Without it, two parameters of one type, or a parameter and that object, may be the same object.
 // DMibReturnsNew: a function whose result owns a new object each time it is called. Without it, the results of two calls of a
 //   function whose body isn't seen may own the same object.
+// DMibOwnActor: a pointer or reference parameter, or a pointer or reference data member, that is the actor its function or object
+//   works for, like the m_pThis of a CActorInternal. Verified where it is given: each argument of a call or construction, and each
+//   value stored into the member, is the own object of the code that gives it (this, or what is proven to be it), what that object
+//   holds by value, or null.
 
 #if defined(__clang__)
 #	define DMibActorEntries(...) [[clang::annotate("malterlib-actor-entries", #__VA_ARGS__)]]
 #	define DMibActorEntriesOf(d_Member) [[clang::annotate("malterlib-actor-entries-of", #d_Member)]]
+#	define DMibActorEntryCleared(d_Member) [[clang::annotate("malterlib-actor-entry-cleared", #d_Member)]]
+#	define DMibRemovesNoEntries [[clang::annotate("malterlib-removes-no-entries")]]
 #	define DMibActorPhase(...) [[clang::annotate("malterlib-actor-phase", #__VA_ARGS__)]]
 #	define DMibActorPhaseEntry(...) [[clang::annotate("malterlib-actor-phase-entry", #__VA_ARGS__)]]
 #	define DMibActorPhaseFlag(...) [[clang::annotate("malterlib-actor-phase-flag", #__VA_ARGS__)]]
@@ -103,9 +115,12 @@
 #	define DMibKeepsThis [[clang::annotate("malterlib-keeps-this")]]
 #	define DMibDistinct [[clang::annotate("malterlib-distinct")]]
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
+#	define DMibOwnActor [[clang::annotate("malterlib-own-actor")]]
 #else
 #	define DMibActorEntries(...)
 #	define DMibActorEntriesOf(d_Member)
+#	define DMibActorEntryCleared(d_Member)
+#	define DMibRemovesNoEntries
 #	define DMibActorPhase(...)
 #	define DMibActorPhaseEntry(...)
 #	define DMibActorPhaseFlag(...)
@@ -128,6 +143,7 @@
 #	define DMibKeepsThis
 #	define DMibDistinct
 #	define DMibReturnsNew
+#	define DMibOwnActor
 #endif
 
 // MAL-250 validation only: the annotations of that work switched off, to compare its build with the one before it.
