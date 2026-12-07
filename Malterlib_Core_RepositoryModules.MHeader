@@ -24,6 +24,11 @@ Property
 		{
 			!!MalterlibRepoName "Malterlib_Memory.git"
 		}
+		// Nor do the vendored Total Commander file system plugin SDK header, and the resource IDs that Visual Studio generates.
+		Tidy {Enabled: true, ExcludeFiles: ["ImportCache/*", "*/ImportCache/*", "IC/*", "SourceGenerated/*", "Tools/VfsWfx/fsplugin.h", "Tools/VfsWfx/Proj/MSVC/resource.h"]}
+		{
+			!!MalterlibRepoName "Malterlib_File.git"
+		}
 		Hooks #<"pre-commit"> MalterlibSourcePreCommitHooks
 		{
 			!!MalterlibInstallGitHookHelpers true
