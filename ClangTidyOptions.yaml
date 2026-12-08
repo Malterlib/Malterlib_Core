@@ -128,7 +128,7 @@ OwnerTypes:
   - TCSharedPointer=shared
   - TCWeakPointer=weak
   - TCUniquePointer=unique
-  - TCVector=buffer
+  - NMib::NContainer::TCVector=buffer
   - 'TCStr<CStrTraits_CStr*>=sharedbuffer'
 
 # The member functions that remove entries of a collection.
@@ -163,13 +163,23 @@ FreshKeyFunctions:
   - fg_FastRandomID
 
 # The containers whose entries stay where they are when other entries are
-# added or removed.
+# added or removed, the only ones DMibActorEntries, DMibActorEntriesOf and
+# DMibActorEntryCleared may name. A name with `::` matches only that
+# qualified name.
 NodeStableContainers:
-  - TCMap
-  - TCSet
-  - TCMapWithPool
-  - TCSetWithPool
-  - TCLinkedList
+  - NMib::NContainer::TCMap
+  - NMib::NContainer::TCSet
+  - NMib::NContainer::TCMapWithPool
+  - NMib::NContainer::TCSetWithPool
+  - NMib::NContainer::TCLinkedList
+
+# The functions that construct an object of a class with the arguments they
+# are given, `Name=kind[,skip]`: the class is what the result converts to
+# (`class`) or the function's first template argument (`template`), and the
+# arguments past the first `skip` are the constructor's.
+ConstructionFunctions:
+  - 'NMib::fg_Construct=class'
+  - 'NMib::fg_ConstructObject=template,1'
 
 # The futures, whose destruction doesn't end what makes their results.
 FutureTypes:
