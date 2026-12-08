@@ -19,8 +19,6 @@
 //   may lose entries at any time, because every removal from Member clears it, when it points to the removed entry, in the same
 //   synchronous step. Verified at each removal and each store: only null or an entry looked up in the same step is put in it. Not
 //   together with DMibActorEntriesOf or DMibStaticStorage.
-// DMibRemovesNoEntries: a non-const member function of a collection class that removes no entry of its object and gives no
-//   non-const view of it away, so a call of it on a DMibActorEntries member isn't a removal. Verified where its body is seen.
 // DMibActorPhase(Phases...): a function that only runs in one of the phases. Overrides inherit it.
 // DMibActorPhaseEntry(Phase): sets the flag of the phase, then runs it.
 // DMibActorPhaseFlag(Phase): the flag of the phase, or what returns it.
@@ -92,7 +90,6 @@
 #	define DMibActorEntries(...) [[clang::annotate("malterlib-actor-entries", #__VA_ARGS__)]]
 #	define DMibActorEntriesOf(d_Member) [[clang::annotate("malterlib-actor-entries-of", #d_Member)]]
 #	define DMibActorEntryCleared(d_Member) [[clang::annotate("malterlib-actor-entry-cleared", #d_Member)]]
-#	define DMibRemovesNoEntries [[clang::annotate("malterlib-removes-no-entries")]]
 #	define DMibActorPhase(...) [[clang::annotate("malterlib-actor-phase", #__VA_ARGS__)]]
 #	define DMibActorPhaseEntry(...) [[clang::annotate("malterlib-actor-phase-entry", #__VA_ARGS__)]]
 #	define DMibActorPhaseFlag(...) [[clang::annotate("malterlib-actor-phase-flag", #__VA_ARGS__)]]
@@ -120,7 +117,6 @@
 #	define DMibActorEntries(...)
 #	define DMibActorEntriesOf(d_Member)
 #	define DMibActorEntryCleared(d_Member)
-#	define DMibRemovesNoEntries
 #	define DMibActorPhase(...)
 #	define DMibActorPhaseEntry(...)
 #	define DMibActorPhaseFlag(...)
