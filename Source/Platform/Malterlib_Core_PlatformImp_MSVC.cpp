@@ -5758,6 +5758,14 @@ void NSys::NFile::fg_Rename(CStr const &_FileFrom, CStr const &_FileTo)
 	}
 }
 
+#ifndef REPLACEFILE_IGNORE_ACL_ERRORS
+#	define REPLACEFILE_IGNORE_ACL_ERRORS 0x00000004 // NOLINT(malterlib-macro-naming)
+#endif
+
+#ifndef FILE_RENAME_IGNORE_READONLY_ATTRIBUTE
+#	define FILE_RENAME_IGNORE_READONLY_ATTRIBUTE 0x00000040 // NOLINT(malterlib-macro-naming)
+#endif
+
 namespace
 {
 	struct CWindowsHandle
@@ -5805,7 +5813,7 @@ namespace
 	}
 
 	template <typename tf_CWStr>
-	static CWindowsHandle fg_PreparePosixSemanticsRenameOrDelete(tf_CWStr const &_WindowsFile)
+	static CWindowsHandle fg_PreparePosixSemanticsRenameOrDelete(tf_CWStr const &_WindowsFile, DWORD _DesiredAccess = DELETE)
 	{
 		if (NLocal::g_VersionInfo.dwBuildNumber < 14393) // Windows 10 RS1
 		{
@@ -5816,7 +5824,7 @@ namespace
 		CWindowsHandle FileHandle = CreateFileW
 			(
 				_WindowsFile
-				, DELETE
+				, _DesiredAccess
 				, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
 				, nullptr
 				, OPEN_EXISTING
@@ -5830,28 +5838,11 @@ namespace
 
 		return FileHandle;
 	}
-}
 
-#ifndef REPLACEFILE_IGNORE_ACL_ERRORS
-#	define REPLACEFILE_IGNORE_ACL_ERRORS 0x00000004 // NOLINT(malterlib-macro-naming)
-#endif
-
-#ifndef FILE_RENAME_IGNORE_READONLY_ATTRIBUTE
-#	define FILE_RENAME_IGNORE_READONLY_ATTRIBUTE 0x00000040 // NOLINT(malterlib-macro-naming)
-#endif
-
-template <typename tf_CWStr, bool tf_bThrowError, typename tf_CStr>
-static bool fg_DeleteGeneric(tf_CStr &_File);
-
-static DWORD fg_AtomicReplaceImplementation(CStr const &_FileFrom, CStr const &_FileTo, bool _bRecursive)
-{
-	auto FileFrom = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileFrom);
-	DWORD PosixReplaceError = 0;
-	if (auto FileHandle = fg_PreparePosixSemanticsRenameOrDelete(FileFrom))
+	// Returns the Win32 error, read before the buffer is freed.
+	DWORD fg_PosixSemanticsRename(HANDLE _pFile, CWStr const &_WindowsFileTo)
 	{
-		auto FileTo = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileTo);
-
-		umint SizeNeeded = sizeof(FILE_RENAME_INFO) + (FileTo.f_GetLen() + 1) * sizeof(ch16);
+		umint SizeNeeded = sizeof(FILE_RENAME_INFO) + (_WindowsFileTo.f_GetLen() + 1) * sizeof(ch16);
 
 		TCVector<umint> Buffer;
 		Buffer.f_SetLen((SizeNeeded + sizeof(umint) - 1) / sizeof(umint));
@@ -5859,43 +5850,98 @@ static DWORD fg_AtomicReplaceImplementation(CStr const &_FileFrom, CStr const &_
 		FILE_RENAME_INFO *pRenameInfo = (FILE_RENAME_INFO *)Buffer.f_GetArray();
 
 		pRenameInfo->RootDirectory = NULL;
-		pRenameInfo->FileNameLength = FileTo.f_GetLen();
+		pRenameInfo->FileNameLength = _WindowsFileTo.f_GetLen();
 		pRenameInfo->Flags = FILE_RENAME_FLAG_POSIX_SEMANTICS | FILE_RENAME_FLAG_REPLACE_IF_EXISTS;
 		if (NLocal::g_VersionInfo.dwBuildNumber >= 17763) // Windows 10 RS5
 			pRenameInfo->Flags |= FILE_RENAME_IGNORE_READONLY_ATTRIBUTE;
 
-		fg_StrCopy(pRenameInfo->FileName, FileTo.f_GetStr());
+		fg_StrCopy(pRenameInfo->FileName, _WindowsFileTo.f_GetStr());
 
-		if (SetFileInformationByHandle(FileHandle.m_pHandle, FILE_INFO_BY_HANDLE_CLASS(22) /*FileRenameInfoEx*/, pRenameInfo, SizeNeeded))
-			return 0;
+		if (SetFileInformationByHandle(_pFile, FILE_INFO_BY_HANDLE_CLASS(22) /*FileRenameInfoEx*/, pRenameInfo, SizeNeeded))
+			return ERROR_SUCCESS;
 
-		PosixReplaceError = GetLastError();
+		return GetLastError();
+	}
 
-		if (_bRecursive)
-			return PosixReplaceError;
+	enum class EHandleFileType
+	{
+		mc_Unknown
+		, mc_Directory
+		, mc_NotDirectory
+	};
+
+	// A symbolic link or junction to a directory is not a directory itself.
+	EHandleFileType fg_GetHandleFileType(HANDLE _pFile)
+	{
+		FILE_ATTRIBUTE_TAG_INFO Info{};
+		if (!GetFileInformationByHandleEx(_pFile, FileAttributeTagInfo, &Info, sizeof(Info)))
+			return EHandleFileType::mc_Unknown;
+
+		if (!(Info.FileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+			return EHandleFileType::mc_NotDirectory;
+
+		if (!(Info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+			return EHandleFileType::mc_Directory;
+
+		if (Info.ReparseTag == IO_REPARSE_TAG_SYMLINK || Info.ReparseTag == IO_REPARSE_TAG_MOUNT_POINT)
+			return EHandleFileType::mc_NotDirectory;
+
+		return EHandleFileType::mc_Directory;
+	}
+}
+
+template <typename tf_CWStr, bool tf_bThrowError, typename tf_CStr>
+static bool fg_DeleteGeneric(tf_CStr &_File);
+
+static void fg_AtomicReplaceImplementation(CStr const &_FileFrom, CStr const &_FileTo)
+{
+	auto FileFrom = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileFrom);
+	DWORD PosixReplaceError = 0;
+	if (auto FileHandle = fg_PreparePosixSemanticsRenameOrDelete(FileFrom, DELETE | FILE_READ_ATTRIBUTES))
+	{
+		auto FileTo = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileTo);
+
+		PosixReplaceError = fg_PosixSemanticsRename(FileHandle.m_pHandle, FileTo);
+		if (PosixReplaceError == ERROR_SUCCESS)
+			return;
 
 		if (PosixReplaceError == ERROR_ACCESS_DENIED)
 		{
-			// Handle deletion of running executables
-			FileHandle.f_Clear();
-			CStr TempName = "{}~{}.TMP"_f << _FileTo << NCryptography::fg_FastRandomID();
-			if (auto Error = fg_AtomicReplaceImplementation(_FileTo, TempName, true); Error == 0)
+			// Handle deletion of running executables, and directories replacing directories, by moving the destination aside. The destination is
+			// checked on the handle that moves it, so a directory that appears at the path is never moved aside for a file: a directory in the way of a
+			// file is an error, as with rename on POSIX. Reading the type needs FILE_READ_ATTRIBUTES, which the owner of a file it may delete has.
+			// The source belongs to the caller and nothing else moves it while it replaces the destination, so the second rename reuses the source handle.
+			// A source type that can't be read, or a destination type that can't be read for a file, never lets the destination be moved aside.
+			EHandleFileType SourceType = fg_GetHandleFileType(FileHandle.m_pHandle);
+			if
+			(
+				auto DestinationHandle = fg_PreparePosixSemanticsRenameOrDelete(FileTo, DELETE | FILE_READ_ATTRIBUTES)
+				; DestinationHandle
+				&&
+				(
+					SourceType == EHandleFileType::mc_Directory
+					|| (SourceType == EHandleFileType::mc_NotDirectory && fg_GetHandleFileType(DestinationHandle.m_pHandle) == EHandleFileType::mc_NotDirectory)
+				)
+			)
 			{
-				if (auto Error = fg_AtomicReplaceImplementation(_FileFrom, _FileTo, true); Error == 0)
+				CStr TempName = "{}~{}.TMP"_f << _FileTo << NCryptography::fg_FastRandomID();
+				if (fg_PosixSemanticsRename(DestinationHandle.m_pHandle, NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(TempName)) == ERROR_SUCCESS)
 				{
-					fg_DeleteGeneric<CWStr, false>(TempName); // Try to delete if possible, but don't throw on failure
-					return 0;
+					DestinationHandle.f_Clear();
+					if (fg_PosixSemanticsRename(FileHandle.m_pHandle, FileTo) == ERROR_SUCCESS)
+					{
+						fg_DeleteGeneric<CWStr, false>(TempName); // Try to delete if possible, but don't throw on failure
+						return;
+					}
 				}
 			}
 		}
 	}
-	else if (_bRecursive)
-		return ERROR_INTERNAL_ERROR;
 
 	if (!CFile::fs_FileExists(_FileTo))
 	{
 		CFile::fs_RenameFile(_FileFrom, _FileTo);
-		return 0;
+		return;
 	}
 
 	DWORD Flags = REPLACEFILE_IGNORE_MERGE_ERRORS;
@@ -5943,13 +5989,11 @@ l_Retry:
 
 		DMibErrorFile(ReplaceFileError);
 	}
-
-	return 0;
 }
 
 void NSys::NFile::fg_AtomicReplace(CStr const &_FileFrom, CStr const &_FileTo)
 {
-	fg_AtomicReplaceImplementation(_FileFrom, _FileTo, false);
+	fg_AtomicReplaceImplementation(_FileFrom, _FileTo);
 }
 
 NMib::NStream::CFilePos NSys::NFile::fg_GetFreeSpace(NMib::NStr::CStr const &_Path)
