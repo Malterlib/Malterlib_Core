@@ -40,10 +40,12 @@ Errors=0
 Warnings=0
 
 fg_PathIsBinary() {
-	# Empty files are not binary. `file --mime-encoding` reports zero-byte
-	# input as "binary", which would falsely reject placeholders like .keep
-	# committed as raw, and falsely accept zero-byte LFS objects.
+	# Empty files, and files of a single line break, are not binary.
+	# `file --mime-encoding` reports both as "binary", which would falsely
+	# reject placeholders like .keep committed as raw, or a generated file
+	# with nothing to list, and falsely accept them as LFS objects.
 	[ -s "$1" ] || return 1
+	cmp -s -- "$1" <(printf '\n') && return 1
 	[ "$(file --mime-encoding -b -- "$1" 2>/dev/null)" = "binary" ]
 }
 
