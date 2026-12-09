@@ -165,13 +165,25 @@ FreshKeyFunctions:
 # The containers whose entries stay where they are when other entries are
 # added or removed, the only ones DMibActorEntries, DMibActorEntriesOf and
 # DMibActorEntryCleared may name. A name with `::` matches only that
-# qualified name.
+# qualified name. `Name=kind[,index]`: the kind says which template argument
+# is the element, what DMibActorEntryCleared and DMibActorEntriesOf point to:
+# `map` the mapped value (the second), `set` the key (the first), `list` the
+# data (the first); `index` names another argument, counted from 0.
 NodeStableContainers:
-  - NMib::NContainer::TCMap
-  - NMib::NContainer::TCSet
-  - NMib::NContainer::TCMapWithPool
-  - NMib::NContainer::TCSetWithPool
-  - NMib::NContainer::TCLinkedList
+  - 'NMib::NContainer::TCMap=map'
+  - 'NMib::NContainer::TCSet=set'
+  - 'NMib::NContainer::TCMapWithPool=map'
+  - 'NMib::NContainer::TCSetWithPool=set'
+  - 'NMib::NContainer::TCLinkedList=list'
+
+# The member functions of a list that unlink an entry they are given from
+# whatever list holds it, `Class::Name=Index,kind`: the parameter `Index` is
+# given the entry, by `pointer` or by non-const `reference`.
+EntryUnlinkingMethods:
+  - 'NMib::NContainer::TCLinkedList::f_InsertAfter=0,pointer'
+  - 'NMib::NContainer::TCLinkedList::f_InsertBefore=0,pointer'
+  - 'NMib::NContainer::TCLinkedList::f_Remove=0,reference'
+  - 'NMib::NContainer::TCLinkedList::f_Extract=0,reference'
 
 # The functions that construct an object of a class with the arguments they
 # are given, `Name=kind[,skip]`: the class is what the result converts to
