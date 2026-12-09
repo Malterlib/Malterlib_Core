@@ -81,16 +81,18 @@ Compile
 
 Property
 {
-	// CMake tools use these mappings to resolve build-specific path markers in cached files.
+	// CMake tools, and the tools of imports such as Qt's, use these mappings to resolve build-specific path markers in cached
+	// files. An import adds the markers of its own cache replacements to MalterlibImportReplacePathMappings.
 	// See cmSystemTools::GetMalterlibReplacePaths.
-	MalterlibImportReplacePaths: string = ""
-	MalterlibImportReplacePaths [
+	MalterlibImportReplacePathMappings: [string] = []
+	MalterlibImportReplacePathMappings =+ [
 		`#(CMakeIntermediateDirectory)/=@(CMakeIntermediateDirectory)/`
 		, `#(CMakeCacheDirectory)/=@(Import.CMake_CacheDirectory)/`
-	]->Join(";")
+	]
 	{
 		!!HasParentEntity("Import") true
 	}
+	MalterlibImportReplacePaths: string = MalterlibImportReplacePathMappings->Join(";")
 }
 
 Target
