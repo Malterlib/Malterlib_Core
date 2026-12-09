@@ -66,16 +66,16 @@
 		"Hash": "b2cee9bd643672019a488dd796991ec0e7968752"
 	},
 	"../../Binaries/MalterlibTest/Cloud/Linux/x64": {
-		"Hash": "8da80be1a88ae1d6793d25d8fa57d4d5e97b5da9"
+		"Hash": "0cf2420de38fbe754b6a5094b0f8578437ac16f4"
 	},
 	"../../Binaries/MalterlibTest/Cloud/OSX/x64": {
 		"Hash": "618764e80ec78a8056b4ae69575e0803191e04e4"
 	},
 	"../../Binaries/MalterlibTest/Cloud/macOS/arm64": {
-		"Hash": "e497dcdb2b17ce6d5c1460b7e9b2a60571438f2a"
+		"Hash": "94b8911ef43fc50b8b96c14cc98a06de5ae900b4"
 	},
 	"../../Binaries/MalterlibTest/Cloud/macOS/x64": {
-		"Hash": "1dfc99ec681171c77b36f875fa6b22990c10aada"
+		"Hash": "72de1da7637cf47a5adec7779036437e1d0c1bd3"
 	},
 	"../../SDK": {
 		"Hash": "619e3098502c3d4cb08b59f907f9b5425c1afb36"
@@ -192,7 +192,7 @@
 		"Hash": "71c5d4427d107eba932a406128daf45f8d9d4b79"
 	},
 	"../Qt": {
-		"Hash": "2f9316363529fd1ccf8c1da8a0b38c28d4e6b06d"
+		"Hash": "79787a36cdfc46bc218b377cd00e682f619457bf"
 	},
 	"../SQL": {
 		"Hash": "6d18596bffc74c323e1799bf85e3cb55951c9fb5"
