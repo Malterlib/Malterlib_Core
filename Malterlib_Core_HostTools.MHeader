@@ -109,11 +109,14 @@ Property
 											 ` && ./mib build-target --wait-for-lock --output-directory "@(MalterlibHostToolsBuildSystemDir)" HostTools "@(HostToolsTargets->Join(","))"`\
 											 `@(MalterlibHostToolsDebugCheck)`
 
-	// With MalterlibHostToolsDebugDirectory set, the output of the build of host tools, with every command ninja runs, also goes
-	// to a log in that directory, which keeps the output that the build running it hides when the command succeeds
+	// Keep a copy of the build output in HostTools.log because the outer build can suppress it on success.
+	// Export BASH_ENV before launching the shells it should trace. Use an absolute log path because Ninja starts
+	// commands in its build directory.
 	MalterlibHostToolsDebugStart: string = ` && if [[ -n "$MalterlibHostToolsDebugDirectory" ]]; then`\
 										   ` mkdir -p "$MalterlibHostToolsDebugDirectory"`\
 										   ` && exec > >(tee -a "$MalterlibHostToolsDebugDirectory/HostTools.log") 2>&1`\
+										   ` && export BASH_ENV="@("BuildScripts/TraceBash.sh"->MakeAbsolute())"`\
+										   ` && export MalterlibBashTraceFile="$(cd "$MalterlibHostToolsDebugDirectory" && pwd)/HostToolsTrace.log"`\
 										   ` && export MalterlibNinjaArgs="-v"`\
 										   ` && echo "$(date): Building @(HostToolsTargets->Join(","))";`\
 										   ` fi`
