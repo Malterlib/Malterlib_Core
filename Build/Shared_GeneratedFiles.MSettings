@@ -428,11 +428,8 @@ Property
 					`\n`\
 					`function UpdatePath()\n`\
 					`{\n`\
-					`	OldVars=()\n`\
-					`	while read -r line; do\n`\
-					`		key="${line%%=*}"\n`\
-					`		OldVars+=("$key")\n`\
-					`	done < <(env)\n`\
+					`	# Git Bash can stop while reading env through process substitution under x64 emulation on Windows arm64.\n`\
+					`	OldVars=($(compgen -e))\n`\
 					`\n`\
 					`	local ScriptDirectory\n`\
 					`	ScriptDirectory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n`\
