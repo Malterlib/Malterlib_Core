@@ -31,6 +31,21 @@ UpdateDependencies()
 		sudo ls
 		NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 	elif [[ "$RunningCI" == "true" ]] || [[ "$CI" == "true" ]]; then
+		if [[ "$(uname -m)" == "x86_64" ]]; then
+			# Upgrading the runner's tools can trigger source builds because Homebrew no longer builds Intel bottles for
+			# current formula versions.
+			local MissingFormulae=()
+			for Formula in git git-lfs zstd; do
+				if ! which "$Formula" > /dev/null; then
+					MissingFormulae+=("$Formula")
+				fi
+			done
+			if (( ${#MissingFormulae[@]} > 0 )); then
+				HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --quiet "${MissingFormulae[@]}"
+			fi
+			return
+		fi
+
 		HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet git git-lfs zstd
 		return
 	else
