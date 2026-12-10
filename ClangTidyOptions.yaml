@@ -238,6 +238,7 @@ ThreadLocalTypes:
   - NMib::NMemory::CCategoriesMemoryReporter::CThreadLocal
   - NMib::NMemory::CStatsMemoryReporter::CThreadLocal
   - NMib::NTime::CSubSystem_Time::CThreadLocal
+  - NMib::NUserInterface::NPrivate::CThreadLocal_Reactive
   - NMib::NTest::NPrivate::CTestManager::CThreadLocal
   - CInvalidRegionCacheThreadLocal
   - bssl::COpenSSLThreadLocals
