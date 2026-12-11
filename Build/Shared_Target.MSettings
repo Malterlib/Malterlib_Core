@@ -5045,6 +5045,16 @@ Property
 		{
 			PlatformIsDarwin true
 			Target.DebugInformationFormat "dwarf-with-dsym"
+			MalterlibIsMacOSBundle true
+		}
+	}
+	MalterlibPostBuildScriptInputs =+ `@(MalterlibOriginalModuleDestination).dSYM/Contents/Resources/DWARF/@(Target:Target.FileName)@(Target:Target.FileExtension)`
+	{
+		&
+		{
+			PlatformIsDarwin true
+			Target.DebugInformationFormat "dwarf-with-dsym"
+			!MalterlibIsMacOSBundle true
 		}
 	}
 }
