@@ -6191,6 +6191,21 @@ Target
 			!GeneratorFamily "Xcode"
 			Target.DebugInformationFormat "dwarf-with-dsym"
 			TargetIsExecutable true
+			MalterlibIsMacOSBundle true
+		}
+	}
+	PostBuildScriptOutputs += [
+		`@(MalterlibOriginalModuleDestination).dSYM`
+		, `@(MalterlibOriginalModuleDestination).dSYM/Contents/Resources/DWARF/@(Target:Target.FileName)@(Target:Target.FileExtension)`
+	]
+	{
+		&
+		{
+			PlatformIsDarwin true
+			!GeneratorFamily "Xcode"
+			Target.DebugInformationFormat "dwarf-with-dsym"
+			TargetIsExecutable true
+			!MalterlibIsMacOSBundle true
 		}
 	}
 
@@ -6413,6 +6428,17 @@ Property
 			PlatformIsDarwin true
 			Target.DebugInformationFormat "dwarf-with-dsym"
 			GeneratorFamily "Xcode"
+			MalterlibIsMacOSBundle true
+		}
+	}
+	MalterlibPostBuildScriptInputs =+ `@(MalterlibOriginalModuleDestination).dSYM/Contents/Resources/DWARF/@(Target:Target.FileName)@(Target:Target.FileExtension)`
+	{
+		&
+		{
+			PlatformIsDarwin true
+			Target.DebugInformationFormat "dwarf-with-dsym"
+			GeneratorFamily "Xcode"
+			!MalterlibIsMacOSBundle true
 		}
 	}
 
