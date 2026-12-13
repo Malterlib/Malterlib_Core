@@ -7,10 +7,13 @@
 // time-speed scaling, which are not available at the Thread header's position
 // in the include chain. Included by each platform implementation file.
 //
-// Destruction contract: a woken waiter may destroy the object as soon as its
-// wait returns, so the wake functions must not read object memory — they only
-// receive values captured atomically by the signaling operation and issue
-// futex wakes, which are safe on stale addresses.
+// A waiter can observe the signal and destroy the semaphore or event before
+// the wake runs. The static wake functions must never access the object.
+// They use only the futex address saved before signaling and, for the
+// semaphore, the unsigned difference f_Signal computes between the count it
+// stores and the count it observed, and the waiter count captured by the
+// successful compare-exchange. They issue only futex wakes, which are safe on
+// stale addresses because they never dereference them in user space.
 
 namespace NMib::NThread
 {
@@ -70,17 +73,14 @@ namespace NMib::NThread
 		}
 	}
 
-	void CSemaphoreAggregate::fp_WakeSlow(uint32 _Delta, uint32 _nWaiters)
+	void CSemaphoreAggregate::fsp_WakeSlow(uint32 volatile *_pValue, uint32 _Delta, uint32 _nWaiters)
 	{
-		// Only the address is derived from this; no object memory is read (the
-		// semaphore may already be destroyed by a woken waiter)
-		uint32 volatile *pValue = fp_GetFutexWord();
 		if (_Delta == 1)
-			NSys::fg_Futex_WakeOne(pValue);
+			NSys::fg_Futex_WakeOne(_pValue);
 		else if (_Delta >= _nWaiters)
-			NSys::fg_Futex_WakeAll(pValue);
+			NSys::fg_Futex_WakeAll(_pValue);
 		else
-			NSys::fg_Futex_WakeCount(pValue, _Delta);
+			NSys::fg_Futex_WakeCount(_pValue, _Delta);
 	}
 
 	void CEventAggregate::fp_WaitSlow()
@@ -156,10 +156,8 @@ namespace NMib::NThread
 		}
 	}
 
-	void CEventAggregate::fp_WakeAllSlow()
+	void CEventAggregate::fsp_WakeAllSlow(uint32 volatile *_pState)
 	{
-		// Only the address is derived from this; no object memory is read (the
-		// event may already be destroyed by a woken waiter)
-		NSys::fg_Futex_WakeAll((uint32 volatile *)&m_State);
+		NSys::fg_Futex_WakeAll(_pState);
 	}
 }
