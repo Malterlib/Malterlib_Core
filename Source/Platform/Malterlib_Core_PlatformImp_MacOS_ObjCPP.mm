@@ -484,6 +484,9 @@ namespace NMib
 
 			pStatusItem.menu = pMenu;
 
+			// Daemons can add their own commands to the shared status menu before the event loop starts.
+			[[NSNotificationCenter defaultCenter] postNotificationName: @"MalterlibDaemonStatusMenuReady" object: pMenu];
+
 			{
 				DMibLock(gs_QuitLock);
 				if (gs_bPendingQuit)
