@@ -403,7 +403,7 @@ Property
 	MalterlibThread_LinuxOptimizeGlibcThreadLocals: bool = true // User(Undocumented)=false: Optimize non-static pthread local allocation and access using the glibc layout.
 	MalterlibThread_LinuxPThreadMonitoring: bool = true // User(Undocumented)=false: Monitor pthread lifecycle through a Malterlib host and enable always-created thread locals.
 	Malterlib_AssumeMalterlibHost: bool = false // User(Undocumented)=true: Dynamic libraries will only work when loaded from a process that uses Malterlib. Speeds up thread local access.
-	Malterlib_LinuxInitInPreInitArray: bool = false // User: Init before other shared libraries has been initialized. This can cause problems in some GLIBC versions
+	Malterlib_LinuxInitInPreInitArray: bool = true // User: Init before other shared libraries have been initialized. Needs glibc 2.32 or later, which initializes itself first
 	Malterlib_LinuxLinker: string = "lld" // User(Toolset)="gold": Which linker to use on linux. Defaults to lld
 }
 
