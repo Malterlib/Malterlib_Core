@@ -117,6 +117,11 @@
 //   awaitable: the result designates what the argument designates.
 // DMibReleasesOwned: a member function of an owner that gives up what it owns without destroying it, like f_Detach: what the owner
 //   owned no longer ends with it.
+// DMibRunsGivenFunctionToCompletion: a parameter that the function calls and, when the call gives a future or is a coroutine, waits
+//   for to finish before it returns, like a test framework running an asynchronous category: a coroutine closure given to it
+//   does not outlive the call.
+// DMibFreshStorage: a function whose result is newly obtained storage, like an allocation: it designates nothing of any
+//   argument or of the object.
 // DMibReplacesHeldValue: a member function that ends or replaces a value the object holds by value, like an optional's f_Clear or a
 //   variant's f_Set (not operator = or a destructor, known by their kind, nor a container's removing member: DMibRemovesEntries).
 // DMibCastsAwayConst: a parameter, or on a const member function its object, from whose pointee or referent the function may take
@@ -169,6 +174,8 @@
 #	define DMibUnlinksEntry [[clang::annotate("malterlib-unlinks-entry")]]
 #	define DMibForwardsArgument [[clang::annotate("malterlib-forwards-argument")]]
 #	define DMibReleasesOwned [[clang::annotate("malterlib-releases-owned")]]
+#	define DMibRunsGivenFunctionToCompletion [[clang::annotate("malterlib-runs-given-function-to-completion")]]
+#	define DMibFreshStorage [[clang::annotate("malterlib-fresh-storage")]]
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #else
 #	define DMibActorEntries(...)
@@ -213,6 +220,8 @@
 #	define DMibUnlinksEntry
 #	define DMibForwardsArgument
 #	define DMibReleasesOwned
+#	define DMibRunsGivenFunctionToCompletion
+#	define DMibFreshStorage
 #	define DMibDropsAnnotation
 #endif
 
