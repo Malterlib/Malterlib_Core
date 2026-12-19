@@ -111,6 +111,8 @@
 //   through any members, pointers and links, and valid while it is, but not a part of it: an intrusive collection's lookups.
 // DMibOwnsLinked: a by-value intrusive collection member whose linked objects belong to the object that holds it: what its
 //   DMibReturnsReachable accessors give, and what is linked into it, is a part of that object.
+// DMibUnlinksEntry: the entry parameter of an intrusive collection's linking member: linking the entry into this collection unlinks
+//   it from wherever its link had it, and an owner declared DMibOwnsLinked gains it as a part.
 // DMibReplacesHeldValue: a member function that ends or replaces a value the object holds by value, like an optional's f_Clear or a
 //   variant's f_Set (not operator = or a destructor, known by their kind, nor a container's removing member: DMibRemovesEntries).
 // DMibCastsAwayConst: a parameter, or on a const member function its object, from whose pointee or referent the function may take
@@ -160,6 +162,7 @@
 #	define DMibReplacesHeldValue [[clang::annotate("malterlib-replaces-held-value")]]
 #	define DMibReturnsReachable() [[clang::annotate("malterlib-returns-reachable")]]
 #	define DMibOwnsLinked [[clang::annotate("malterlib-owns-linked")]]
+#	define DMibUnlinksEntry [[clang::annotate("malterlib-unlinks-entry")]]
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #else
 #	define DMibActorEntries(...)
@@ -201,6 +204,7 @@
 #	define DMibReplacesHeldValue
 #	define DMibReturnsReachable()
 #	define DMibOwnsLinked
+#	define DMibUnlinksEntry
 #	define DMibDropsAnnotation
 #endif
 
