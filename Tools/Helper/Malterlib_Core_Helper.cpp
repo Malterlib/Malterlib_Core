@@ -62,7 +62,7 @@ namespace
 		return strncmp(_pToCheck, _pStartsWith, strlen(_pStartsWith)) == 0;
 	}
 
-	char const *fg_GetEnvironmentValue(char const *_pEnvVar, char const *_pPrefix)
+	char *fg_GetEnvironmentValue(char *_pEnvVar, char const *_pPrefix)
 	{
 		if (fg_StartsWith(_pEnvVar, _pPrefix))
 			return _pEnvVar + strlen(_pPrefix);
@@ -172,7 +172,7 @@ int main(int _nArgs, char *_Arguments[])
 			return 1;
 		}
 
-		char const *pExecutableToLaunch = nullptr;
+		char *pExecutableToLaunch = nullptr;
 
 		++pEnvironment;
 
@@ -217,7 +217,7 @@ int main(int _nArgs, char *_Arguments[])
 			}
 			else if (auto pLimits = fg_GetEnvironmentValue(*pEnvironment, "MalterlibLaunch_Limits="))
 			{
-				auto pParse = pLimits;
+				char const *pParse = pLimits;
 
 				auto fReportParseError = [&](char const *_pError)
 					{
@@ -324,7 +324,7 @@ int main(int _nArgs, char *_Arguments[])
 			return 1;
 		}
 
-		_Arguments[0] = (char *)pExecutableToLaunch;
+		_Arguments[0] = pExecutableToLaunch;
 
 		for (int iArg = 2; iArg < _nArgs; ++iArg)
 			_Arguments[iArg - 1] = _Arguments[iArg];

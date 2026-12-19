@@ -73,7 +73,7 @@ void CIoLoop_IoUring::fp_ReapAll(umint &_nReported)
 			}
 		}
 
-		uint64 UserData = pCqe->m_UserData;
+		DMibCastsAwayConst uint64 const UserData = pCqe->m_UserData;
 		int32 Res = pCqe->m_Res;
 		uint32 Flags = pCqe->m_Flags;
 		mp_Ring.f_AdvanceCq();
@@ -84,7 +84,7 @@ void CIoLoop_IoUring::fp_ReapAll(umint &_nReported)
 	fp_FlushStreamSegments(_nReported);
 }
 
-void CIoLoop_IoUring::fp_DispatchCqe(uint64 _UserData, int32 _Res, uint32 _Flags, umint &_nReported)
+void CIoLoop_IoUring::fp_DispatchCqe(DMibCastsAwayConst uint64 _UserData, int32 _Res, uint32 _Flags, umint &_nReported)
 {
 	if (_UserData < gc_UringUserData_LoopOwnLimit)
 	{

@@ -183,7 +183,7 @@ namespace
 		void *pResult;
 		// This runs before glibc destroys pthread-specific data on normal return,
 		// pthread_exit and cancellation.
-		pthread_cleanup_push(&fg_PThreadTerminated, reinterpret_cast<void *>(ThreadID));
+		pthread_cleanup_push(&fg_PThreadTerminated, fg_UncheckedAddress<void *>(ThreadID));
 		pResult = fStart(pArgument);
 		pthread_cleanup_pop(1);
 		return pResult;
@@ -375,7 +375,7 @@ void DMibCrossmoduleAPI fg_ThreadNotificationUnregister(NSys::NPrivate::CThreadN
 	State.m_Notifications.f_Remove(_pModule);
 }
 
-void DMibCrossmoduleAPI fg_ThreadNotificationEnum(NSys::NPrivate::FThreadEnumCallback *_fThread, void *_pContext)
+void DMibCrossmoduleAPI fg_ThreadNotificationEnum(NSys::NPrivate::FThreadEnumCallback *_fThread, void const *_pContext)
 {
 	DMibLock(g_ThreadNotificationLock);
 	if (!g_bThreadNotificationsInitialized)
@@ -428,11 +428,11 @@ void NSys::fg_Thread_EnumOtherThreadsInProcess(NFunction::TCFunctionNoAlloc<void
 {
 	fg_ThreadNotificationEnum
 		(
-			[](umint _ThreadID, void *_pContext)
+			[](umint _ThreadID, void const *_pContext)
 			{
 				(*reinterpret_cast<NFunction::TCFunctionNoAlloc<void (umint _ThreadID)> const *>(_pContext))(_ThreadID);
 			}
-			, const_cast<void *>(reinterpret_cast<void const *>(&_fOnThread))
+			, &_fOnThread
 		)
 	;
 }
@@ -523,11 +523,11 @@ void NSys::fg_Thread_EnumOtherThreadsInProcess(NFunction::TCFunctionNoAlloc<void
 
 	g_pHostThreadNotificationCrossModule->m_fEnum
 		(
-			[](umint _ThreadID, void *_pContext)
+			[](umint _ThreadID, void const *_pContext)
 			{
 				(*reinterpret_cast<NFunction::TCFunctionNoAlloc<void (umint _ThreadID)> const *>(_pContext))(_ThreadID);
 			}
-			, const_cast<void *>(reinterpret_cast<void const *>(&_fOnThread))
+			, &_fOnThread
 		)
 	;
 }
@@ -661,7 +661,7 @@ void NSys::fg_Thread_FreeLocal(umint _iStorage)
 
 void NSys::fg_Thread_SetLocal(umint _iStorage, void *_pData)
 {
-	auto pAlloc = (void **)((uint8 *)NMib::NSys::fg_GetThreadSelf() DAddThreadSelfOffset + smint(_iStorage));
+	auto pAlloc = (void **)(fg_UncheckedAddress<uint8 *>(NMib::NSys::fg_GetThreadSelf()) DAddThreadSelfOffset + smint(_iStorage));
 	*pAlloc = _pData;
 }
 
@@ -673,8 +673,8 @@ void NSys::fg_Thread_SetLocal(umint _ThreadID, umint _iStorage, void *_pData)
 		fg_Thread_SetLocal(_iStorage, _pData);
 		return;
 	}
-	NAtomic::TCAtomic<umint> *pThreadLocal = (NAtomic::TCAtomic<umint> *)((uint8 *)_ThreadID DAddThreadSelfOffset + smint(_iStorage));
-	pThreadLocal->f_Exchange((umint)_pData);
+	NAtomic::TCAtomic<void *> *pThreadLocal = (NAtomic::TCAtomic<void *> *)(fg_UncheckedAddress<uint8 *>(_ThreadID) DAddThreadSelfOffset + smint(_iStorage));
+	pThreadLocal->f_Exchange(_pData);
 }
 
 // NOLINTBEGIN(malterlib-thread-local-storage): the thread-local storage primitive, an axiom no list proves: of the calling thread its own slot, of another the
@@ -683,8 +683,8 @@ void *NSys::fg_Thread_GetLocal(umint _ThreadID, umint _iStorage)
 {
 	if (NSys::fg_Thread_GetCurrentUID() == _ThreadID)
 		return fg_Thread_GetLocal(_iStorage);
-	NAtomic::TCAtomic<umint> *pThreadLocal = (NAtomic::TCAtomic<umint> *)((uint8 *)_ThreadID DAddThreadSelfOffset + smint(_iStorage));
-	return (void *)pThreadLocal->f_Load();
+	NAtomic::TCAtomic<void *> *pThreadLocal = (NAtomic::TCAtomic<void *> *)(fg_UncheckedAddress<uint8 *>(_ThreadID) DAddThreadSelfOffset + smint(_iStorage));
+	return pThreadLocal->f_Load();
 }
 // NOLINTEND(malterlib-thread-local-storage)
 

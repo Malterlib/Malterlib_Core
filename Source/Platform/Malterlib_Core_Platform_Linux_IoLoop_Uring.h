@@ -136,7 +136,7 @@ private:
 	void fp_ReleaseSendRing(CUringRegistration *_pRegistration);
 	void fp_PlaceBatch(umint &_nReported);
 	void fp_ReapAll(umint &_nReported);
-	void fp_DispatchCqe(uint64 _UserData, int32 _Res, uint32 _Flags, umint &_nReported);
+	void fp_DispatchCqe(DMibCastsAwayConst uint64 _UserData, int32 _Res, uint32 _Flags, umint &_nReported);
 	void fp_TryAcknowledge(CUringRegistration *_pRegistration, umint &_nReported);
 	void fp_SweepPendingOps(CUringRegistration *_pRegistration);
 

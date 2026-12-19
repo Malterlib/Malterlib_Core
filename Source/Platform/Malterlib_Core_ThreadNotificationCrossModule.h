@@ -14,7 +14,7 @@ namespace NMib::NSys::NPrivate
 	typedef void FThreadCreatedNotification(umint _ThreadID, umint _ParentThreadID);
 	typedef void FThreadTerminatedNotification(umint _ThreadID);
 	typedef void FThreadForkNotification();
-	typedef void FThreadEnumCallback(umint _ThreadID, void *_pContext);
+	typedef void FThreadEnumCallback(umint _ThreadID, void const *_pContext);
 
 	struct CThreadNotificationModule
 	{
@@ -33,7 +33,7 @@ namespace NMib::NSys::NPrivate
 		umint m_Reserved[8];
 		void (DMibCrossmoduleAPI *m_fRegister)(CThreadNotificationModule *_pModule);
 		void (DMibCrossmoduleAPI *m_fUnregister)(CThreadNotificationModule *_pModule, void (*_fDestroyLocals)(void *_pContext), void *_pContext);
-		void (DMibCrossmoduleAPI *m_fEnum)(FThreadEnumCallback *_fThread, void *_pContext);
+		void (DMibCrossmoduleAPI *m_fEnum)(FThreadEnumCallback *_fThread, void const *_pContext);
 	};
 
 	typedef CThreadNotificationCrossModule *FGetThreadNotificationCrossModule(uint32 _Version);

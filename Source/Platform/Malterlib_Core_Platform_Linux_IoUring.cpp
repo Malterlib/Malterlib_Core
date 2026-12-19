@@ -13,7 +13,7 @@ int CIoUringRing::fs_Setup(uint32 _nEntries, CIoUringParams *_pParams)
 	return (int)syscall(gc_IoUringSyscall_Setup, _nEntries, _pParams);
 }
 
-int CIoUringRing::fs_Enter(int _Fd, uint32 _nToSubmit, uint32 _nMinComplete, uint32 _Flags, void const *_pArg, umint _ArgSize)
+int CIoUringRing::fs_Enter(int _Fd, uint32 _nToSubmit, uint32 _nMinComplete, uint32 _Flags, void *_pArg, umint _ArgSize)
 {
 	int Result = (int)syscall(gc_IoUringSyscall_Enter, _Fd, _nToSubmit, _nMinComplete, _Flags, _pArg, _ArgSize);
 #ifdef DMibSanitizerEnabled_Thread

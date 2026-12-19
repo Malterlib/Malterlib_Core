@@ -122,7 +122,7 @@ namespace NMib::NSys
 
 namespace NMib::NSys::NPrivate
 {
-	inline_always umint fg_GetThreadLocal_Glibc(umint _iVariable)
+	DMibCastsAwayConst inline_always umint fg_GetThreadLocal_Glibc(umint _iVariable)
 	{
 		DMibFastCheck(_iVariable > 0);
 
@@ -145,7 +145,7 @@ namespace NMib::NSys::NPrivate
 		return Data;
 	}
 
-	inline_always umint fg_GetThreadLocalAlwaysSet_Glibc(umint _iVariable)
+	DMibCastsAwayConst inline_always umint fg_GetThreadLocalAlwaysSet_Glibc(umint _iVariable)
 	{
 		DMibFastCheck(_iVariable > 0);
 
@@ -160,7 +160,7 @@ namespace NMib::NSys::NPrivate
 		return Data;
 	}
 
-	inline_always umint fg_GetThreadLocalFast_Glibc(umint _iVariable)
+	DMibCastsAwayConst inline_always umint fg_GetThreadLocalFast_Glibc(umint _iVariable)
 	{
 		DMibFastCheck(_iVariable > 0 && _iVariable < gc_nGlibcThreadLocalsPerLevel2);
 
@@ -182,7 +182,7 @@ namespace NMib::NSys::NPrivate
 		return Data;
 	}
 
-	inline_always umint fg_GetThreadLocalAlwaysSetFast_Glibc(umint _iVariable)
+	DMibCastsAwayConst inline_always umint fg_GetThreadLocalAlwaysSetFast_Glibc(umint _iVariable)
 	{
 		DMibFastCheck(_iVariable > 0 && _iVariable < gc_nGlibcThreadLocalsPerLevel2);
 
@@ -201,7 +201,7 @@ namespace NMib::NSys
 {
 #endif
 
-	inline_always umint fg_GetThreadLocal(umint _iVariable)
+	DMibCastsAwayConst inline_always umint fg_GetThreadLocal(umint _iVariable)
 	{
 #ifdef DMibSafeThreadLocals
 		return fg_GetThreadLocal_Safe(_iVariable);
@@ -347,7 +347,7 @@ namespace NMib::NSys
 
 	inline_always void *fg_Thread_GetCurrent()
 	{
-		return (void *)fg_GetThreadSelf();
+		return fg_UncheckedAddress<void *>(fg_GetThreadSelf());
 	}
 
 	inline_always umint fg_Thread_GetCurrentUID()

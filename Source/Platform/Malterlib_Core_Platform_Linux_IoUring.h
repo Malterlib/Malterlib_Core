@@ -65,7 +65,7 @@ struct CIoUringSqe
 	uint64 m_Addr;
 	uint32 m_Len;
 	uint32 m_OpFlags; // rw_flags / poll32_events / ...
-	uint64 m_UserData;
+	DMibCastsAwayConst uint64 m_UserData;
 	uint16 m_BufIndex;
 	uint16 m_Personality;
 	int32 m_SpliceFdIn;
@@ -75,7 +75,7 @@ struct CIoUringSqe
 
 struct CIoUringCqe
 {
-	uint64 m_UserData;
+	DMibCastsAwayConst uint64 m_UserData;
 	int32 m_Res;
 	uint32 m_Flags;
 };
@@ -212,7 +212,7 @@ struct CIoUringCaps
 struct CIoUringRing
 {
 	static int fs_Setup(uint32 _nEntries, CIoUringParams *_pParams);
-	static int fs_Enter(int _Fd, uint32 _nToSubmit, uint32 _nMinComplete, uint32 _Flags, void const *_pArg = nullptr, umint _ArgSize = 0);
+	static int fs_Enter(int _Fd, uint32 _nToSubmit, uint32 _nMinComplete, uint32 _Flags, void *_pArg = nullptr, umint _ArgSize = 0);
 	static int fs_Register(int _Fd, uint32 _Opcode, void *_pArg, uint32 _nArgs);
 
 	bool f_Create(uint32 _nSqEntries, uint32 _nCqEntries, bool _bDeferEnable, bool _bSqPoll = false);

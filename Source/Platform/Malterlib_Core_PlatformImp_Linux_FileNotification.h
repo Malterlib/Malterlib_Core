@@ -48,10 +48,10 @@ struct CFileChangeNotificationContext
 		bool f_HasNotification(CNotification *_pNotification);
 
 		template <typename tf_FOnFile>
-		void f_ForEachChildFileRecursive(CStr const &_BasePath, tf_FOnFile &&_fOnFile, bool _bRecursive);
+		void f_ForEachChildFileRecursive(CStr const &_BasePath, DMibRunsGivenFunctionInPlace tf_FOnFile &&_fOnFile, bool _bRecursive);
 
 		template <typename tf_FOnFile>
-		void f_ForEachChildFile(tf_FOnFile &&_fOnFile, bool _bRecursive);
+		void f_ForEachChildFile(DMibRunsGivenFunctionInPlace tf_FOnFile &&_fOnFile, bool _bRecursive);
 
 		CIntrusiveRefCount m_RefCount;
 

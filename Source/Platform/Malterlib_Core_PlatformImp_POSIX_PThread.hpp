@@ -277,11 +277,11 @@ namespace
 		if (iLevel2 >= nLevel2)
 			DMibErrorSystemImp("glibc thread local index out of range");
 
-		auto pLevel2Pointers = reinterpret_cast<NAtomic::TCAtomic<umint> *>(reinterpret_cast<uint8 *>(_ThreadID) + _thread_db_pthread_specific[EGlibcThreadDbDescriptor_Offset]);
+		auto pLevel2Pointers = reinterpret_cast<NAtomic::TCAtomic<uint8 *> *>(fg_UncheckedAddress<uint8 *>(_ThreadID) + _thread_db_pthread_specific[EGlibcThreadDbDescriptor_Offset]);
 		auto &Level2PointerSlot = pLevel2Pointers[iLevel2];
-		umint Level2Address = Level2PointerSlot.f_Load(NAtomic::gc_MemoryOrder_Acquire);
-		if (Level2Address || !_bCreate)
-			return reinterpret_cast<uint8 *>(Level2Address);
+		uint8 *pLevel2Address = Level2PointerSlot.f_Load(NAtomic::gc_MemoryOrder_Acquire);
+		if (pLevel2Address || !_bCreate)
+			return pLevel2Address;
 
 		if (!iLevel2)
 			DMibErrorSystemImp("glibc first thread local block is not initialized");
@@ -290,12 +290,12 @@ namespace
 		if (!pNewLevel2)
 			DMibErrorSystemImp(NMib::NPlatform::fg_FormatErrno("calloc (thread local block)", errno));
 
-		umint Expected = 0;
-		if (Level2PointerSlot.f_CompareExchangeStrong(Expected, reinterpret_cast<umint>(pNewLevel2), NAtomic::gc_MemoryOrder_AcquireRelease, NAtomic::gc_MemoryOrder_Acquire))
-			return reinterpret_cast<uint8 *>(pNewLevel2);
+		uint8 *pExpected = nullptr;
+		if (Level2PointerSlot.f_CompareExchangeStrong(pExpected, static_cast<uint8 *>(pNewLevel2), NAtomic::gc_MemoryOrder_AcquireRelease, NAtomic::gc_MemoryOrder_Acquire))
+			return static_cast<uint8 *>(pNewLevel2);
 
 		free(pNewLevel2);
-		return reinterpret_cast<uint8 *>(Expected);
+		return pExpected;
 	}
 
 	NAtomic::TCAtomic<umint> *fg_Glibc_GetThreadLocalField(uint8 *_pLevel2, umint _iStorage, uint32 const (&_Descriptor)[3])
@@ -350,7 +350,9 @@ namespace
 		{
 			auto pSpecificUsed = reinterpret_cast<NAtomic::TCAtomic<uint8> *>
 				(
-					reinterpret_cast<uint8 *>(_ThreadID) + _thread_db_pthread_specific[EGlibcThreadDbDescriptor_Offset] + _thread_db_pthread_specific[EGlibcThreadDbDescriptor_SizeBits] / 8
+					fg_UncheckedAddress<uint8 *>(_ThreadID)
+					+ _thread_db_pthread_specific[EGlibcThreadDbDescriptor_Offset]
+					+ _thread_db_pthread_specific[EGlibcThreadDbDescriptor_SizeBits] / 8
 				)
 			;
 			pSpecificUsed->f_Store(1, NAtomic::gc_MemoryOrder_Release);
@@ -404,10 +406,10 @@ namespace
 		fg_Glibc_ValidateThreadLocalLayout();
 		DMibFastCheck(_iStorage > 0 && _iStorage < gc_nGlibcThreadLocalsPerLevel2);
 
-		auto pLevel2Pointers = reinterpret_cast<NAtomic::TCAtomic<umint> *>(reinterpret_cast<uint8 *>(_ThreadID) + _thread_db_pthread_specific[EGlibcThreadDbDescriptor_Offset]);
-		umint Level2Address = pLevel2Pointers[0].f_Load(NAtomic::gc_MemoryOrder_Acquire);
-		DMibFastCheck(Level2Address);
-		return reinterpret_cast<uint8 *>(Level2Address);
+		auto pLevel2Pointers = reinterpret_cast<NAtomic::TCAtomic<uint8 *> *>(fg_UncheckedAddress<uint8 *>(_ThreadID) + _thread_db_pthread_specific[EGlibcThreadDbDescriptor_Offset]);
+		uint8 *pLevel2Address = pLevel2Pointers[0].f_Load(NAtomic::gc_MemoryOrder_Acquire);
+		DMibFastCheck(pLevel2Address);
+		return pLevel2Address;
 	}
 
 	void *fg_Glibc_Thread_GetLocalFast(umint _ThreadID, umint _iStorage)
@@ -727,7 +729,7 @@ namespace
 #	endif
 }
 
-static void *fg_POSIX_CreateThread(CThreadCreateParams const &_Params, umint &o_ThreadID);
+static void *fg_POSIX_CreateThread(DMibKeepsArgument CThreadCreateParams const &_Params, umint &o_ThreadID);
 
 void *fg_ThreadStartRoutine(void *_pParams)
 {
@@ -791,7 +793,7 @@ void *fg_ThreadStartRoutine(void *_pParams)
 
 	aint ReturnCode = StartParams.m_fThreadProc(StartParams.m_pThreadParam);
 
-	return (void *)ReturnCode;
+	return fg_UncheckedAddress<void *>(umint(ReturnCode));
 }
 
 #	if defined(DMibPMachKernel)
@@ -918,7 +920,7 @@ auto NSys::fg_Thread_Create
 	return fg_POSIX_CreateThread(Params, _ThreadID);
 }
 
-static void *fg_POSIX_CreateThread(CThreadCreateParams const &_Params, umint &o_ThreadID)
+static void *fg_POSIX_CreateThread(DMibKeepsArgument CThreadCreateParams const &_Params, umint &o_ThreadID)
 {
 	int Result;
 	umint StackSize = _Params.m_StackSize;
@@ -1056,7 +1058,7 @@ static void *fg_POSIX_CreateThread(CThreadCreateParams const &_Params, umint &o_
 #	endif // DMibPMachKernel
 
 	o_ThreadID = (umint)ThreadID;
-	return (void *)ThreadID;
+	return fg_UncheckedAddress<void *>(umint(ThreadID));
 }
 
 void NSys::fg_Thread_SetAffinity(void *_pThread, umint _Affinity)
@@ -1221,7 +1223,7 @@ umint NSys::fg_GetThreadSelf_Safe()
 	return (umint)pthread_self();
 }
 
-umint NSys::fg_GetThreadLocal_Safe(umint _iVariable)
+DMibCastsAwayConst umint NSys::fg_GetThreadLocal_Safe(umint _iVariable)
 {
 	return (umint)pthread_getspecific((pthread_key_t)_iVariable);
 }

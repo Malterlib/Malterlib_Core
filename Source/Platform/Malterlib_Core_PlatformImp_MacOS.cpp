@@ -2247,7 +2247,7 @@ void DMibCrossmoduleAPI fg_ThreadNotificationUnregister(NSys::NPrivate::CThreadN
 	State.m_Notifications.f_Remove(_pModule);
 }
 
-void DMibCrossmoduleAPI fg_ThreadNotificationEnum(NSys::NPrivate::FThreadEnumCallback *_fThread, void *_pContext)
+void DMibCrossmoduleAPI fg_ThreadNotificationEnum(NSys::NPrivate::FThreadEnumCallback *_fThread, void const *_pContext)
 {
 	DMibLock(g_ThreadNotificationLock);
 	if (!g_bThreadNotificationsInitialized)
@@ -2535,11 +2535,11 @@ void NSys::fg_Thread_EnumOtherThreadsInProcess(NFunction::TCFunctionNoAlloc<void
 #if defined(DMibConfig_PThreadIntrospection) && !defined(DMibDynamicLibrary)
 	fg_ThreadNotificationEnum
 		(
-			[](umint _ThreadID, void *_pContext)
+			[](umint _ThreadID, void const *_pContext)
 			{
 				(*reinterpret_cast<NFunction::TCFunctionNoAlloc<void (umint _ThreadID)> const *>(_pContext))(_ThreadID);
 			}
-			, const_cast<void *>(reinterpret_cast<void const *>(&_fOnThread))
+			, &_fOnThread
 		)
 	;
 	return;
@@ -2548,11 +2548,11 @@ void NSys::fg_Thread_EnumOtherThreadsInProcess(NFunction::TCFunctionNoAlloc<void
 	{
 		g_pHostThreadNotificationCrossModule->m_fEnum
 			(
-				[](umint _ThreadID, void *_pContext)
+				[](umint _ThreadID, void const *_pContext)
 				{
 					(*reinterpret_cast<NFunction::TCFunctionNoAlloc<void (umint _ThreadID)> const *>(_pContext))(_ThreadID);
 				}
-				, const_cast<void *>(reinterpret_cast<void const *>(&_fOnThread))
+				, &_fOnThread
 			)
 		;
 		return;

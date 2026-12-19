@@ -55,16 +55,16 @@ namespace NMib
 			constexpr umint gc_iGlibcThreadLocalSequence = 0;
 			constexpr umint gc_iGlibcThreadLocalData = 1;
 
-			inline_always umint fg_GetThreadLocal_Glibc(umint _iVariable);
-			inline_always umint fg_GetThreadLocalAlwaysSet_Glibc(umint _iVariable);
-			inline_always umint fg_GetThreadLocalFast_Glibc(umint _iVariable);
-			inline_always umint fg_GetThreadLocalAlwaysSetFast_Glibc(umint _iVariable);
+			DMibCastsAwayConst inline_always umint fg_GetThreadLocal_Glibc(umint _iVariable);
+			DMibCastsAwayConst inline_always umint fg_GetThreadLocalAlwaysSet_Glibc(umint _iVariable);
+			DMibCastsAwayConst inline_always umint fg_GetThreadLocalFast_Glibc(umint _iVariable);
+			DMibCastsAwayConst inline_always umint fg_GetThreadLocalAlwaysSetFast_Glibc(umint _iVariable);
 		}
 #endif
 
-		umint fg_GetThreadLocal_Safe(umint _iVariable);
+		DMibCastsAwayConst umint fg_GetThreadLocal_Safe(umint _iVariable);
 
-		inline_always umint fg_GetThreadLocal(umint _iVariable);
+		DMibCastsAwayConst inline_always umint fg_GetThreadLocal(umint _iVariable);
 		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocal(umint _iStorage);
 		DMibReturnsThreadLocal inline_always void *fg_Thread_GetLocalAlwaysSet(umint _iStorage);
 
