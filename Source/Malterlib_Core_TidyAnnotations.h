@@ -113,6 +113,10 @@
 //   DMibReturnsReachable accessors give, and what is linked into it, is a part of that object.
 // DMibUnlinksEntry: the entry parameter of an intrusive collection's linking member: linking the entry into this collection unlinks
 //   it from wherever its link had it, and an owner declared DMibOwnsLinked gains it as a part.
+// DMibForwardsArgument: a parameter that the function gives back as it is, a forward, like a promise's await_transform its
+//   awaitable: the result designates what the argument designates.
+// DMibReleasesOwned: a member function of an owner that gives up what it owns without destroying it, like f_Detach: what the owner
+//   owned no longer ends with it.
 // DMibReplacesHeldValue: a member function that ends or replaces a value the object holds by value, like an optional's f_Clear or a
 //   variant's f_Set (not operator = or a destructor, known by their kind, nor a container's removing member: DMibRemovesEntries).
 // DMibCastsAwayConst: a parameter, or on a const member function its object, from whose pointee or referent the function may take
@@ -163,6 +167,8 @@
 #	define DMibReturnsReachable() [[clang::annotate("malterlib-returns-reachable")]]
 #	define DMibOwnsLinked [[clang::annotate("malterlib-owns-linked")]]
 #	define DMibUnlinksEntry [[clang::annotate("malterlib-unlinks-entry")]]
+#	define DMibForwardsArgument [[clang::annotate("malterlib-forwards-argument")]]
+#	define DMibReleasesOwned [[clang::annotate("malterlib-releases-owned")]]
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #else
 #	define DMibActorEntries(...)
@@ -205,6 +211,8 @@
 #	define DMibReturnsReachable()
 #	define DMibOwnsLinked
 #	define DMibUnlinksEntry
+#	define DMibForwardsArgument
+#	define DMibReleasesOwned
 #	define DMibDropsAnnotation
 #endif
 
