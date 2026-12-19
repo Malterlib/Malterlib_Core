@@ -39,6 +39,27 @@ namespace NMib
 		}
 	}
 
+	template <typename t_CType>
+	template <typename tf_CNewValue>
+	inline_always TCScopedValue<t_CType>::TCScopedValue(t_CType &o_Value, DMibKeepsArgument tf_CNewValue &&_NewValue)
+		: mp_Value(o_Value)
+		, mp_PreviousValue(fg_Move(o_Value))
+	{
+		mp_Value = fg_Forward<tf_CNewValue>(_NewValue);
+	}
+
+	template <typename t_CType>
+	inline_always TCScopedValue<t_CType>::~TCScopedValue()
+	{
+		mp_Value = fg_Move(mp_PreviousValue);
+	}
+
+	template <typename t_CType>
+	inline_always t_CType const &TCScopedValue<t_CType>::f_GetPrevious() const
+	{
+		return mp_PreviousValue;
+	}
+
 	template <typename t_FOnExitFunctor, bool t_bNoExcept>
 	template <typename ...tfp_CParam>
 	void TCOnScopeExit<t_FOnExitFunctor, t_bNoExcept>::operator () (tfp_CParam && ...p_Params)

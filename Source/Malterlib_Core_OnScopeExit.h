@@ -58,6 +58,33 @@ namespace NMib
 	};
 
 	extern COnScopeExitHelperWithException const &g_OnScopeExitWithException;
+
+	// Sets a value for the lifetime of the object and puts the previous value back when the object ends:
+	// {
+	//   TCScopedValue SetCurrent(o_pCurrent, &Local);
+	//   ... Code that reads o_pCurrent
+	// } // o_pCurrent is the previous value again here
+	// The object keeps the new value while it lives, so a view of a local given as the new value is judged by the
+	// object's scope. The previous value is moved out before the new one is assigned, so the new value can't be made of it.
+	template <typename t_CType>
+	struct [[nodiscard]] TCScopedValue
+	{
+		template <typename tf_CNewValue>
+		inline_always TCScopedValue(t_CType &o_Value, DMibKeepsArgument tf_CNewValue &&_NewValue);
+		inline_always ~TCScopedValue();
+
+		TCScopedValue(TCScopedValue const &_Other) = delete;
+		TCScopedValue &operator = (TCScopedValue const &_Other) = delete;
+
+		inline_always t_CType const &f_GetPrevious() const;
+
+	private:
+		t_CType &mp_Value;
+		t_CType mp_PreviousValue;
+	};
+
+	template <typename t_CType, typename t_CNewValue>
+	TCScopedValue(t_CType &o_Value, t_CNewValue &&_NewValue) -> TCScopedValue<t_CType>;
 }
 
 #include "Malterlib_Core_OnScopeExit.hpp"
