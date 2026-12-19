@@ -90,6 +90,9 @@
 //   so is credited where it is called. Verified in the function's own body, at each return and each such store.
 // DMibRunsGivenFunctionInPlace: a callable parameter that the function only calls before it returns, keeping no copy of it. A
 //   closure written at such a call is judged as a lambda called in place there. Verified in the function's own body.
+// DMibRunsGivenFunctionBeforeCompletion: a parameter of a coroutine that it uses only until the future it returns has completed, like
+//   a function it runs on other actors and joins. A caller that awaits the call directly keeps nothing it gives there; one that
+//   keeps or drops the future does.
 // DMibReturnsAsyncDestroy: a function whose result, or what its future gives, is the awaiter of an async destroy, like
 //   fg_AsyncDestroy's. Its calls are checked as those of fg_AsyncDestroy are: awaited where made, the guard kept in a named local.
 // DMibRunsAtScopeEnd: the callable parameter of such a function that is the cleanup, run when the scope ends: what it captures by
@@ -132,6 +135,7 @@
 #	define DMibOwnActor [[clang::annotate("malterlib-own-actor")]]
 #	define DMibNotGivenBack [[clang::annotate("malterlib-not-given-back")]]
 #	define DMibRunsGivenFunctionInPlace [[clang::annotate("malterlib-runs-given-function-in-place")]]
+#	define DMibRunsGivenFunctionBeforeCompletion [[clang::annotate("malterlib-runs-given-function-before-completion")]]
 #	define DMibReturnsAsyncDestroy [[clang::annotate("malterlib-returns-async-destroy")]]
 #	define DMibRunsAtScopeEnd [[clang::annotate("malterlib-runs-at-scope-end")]]
 #	define DMibReadAtScopeEnd [[clang::annotate("malterlib-read-at-scope-end")]]
@@ -166,6 +170,7 @@
 #	define DMibOwnActor
 #	define DMibNotGivenBack
 #	define DMibRunsGivenFunctionInPlace
+#	define DMibRunsGivenFunctionBeforeCompletion
 #	define DMibReturnsAsyncDestroy
 #	define DMibRunsAtScopeEnd
 #	define DMibReadAtScopeEnd
