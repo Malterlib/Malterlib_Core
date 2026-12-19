@@ -122,6 +122,8 @@
 //   does not outlive the call.
 // DMibFreshStorage: a function whose result is newly obtained storage, like an allocation: it designates nothing of any
 //   argument or of the object.
+// DMibAdvancesWithin: a reference (or pointer) to pointer parameter that the function moves within what it points to, like a
+//   parser's cursor: what the function leaves in it is a part of what it held when called.
 // DMibReplacesHeldValue: a member function that ends or replaces a value the object holds by value, like an optional's f_Clear or a
 //   variant's f_Set (not operator = or a destructor, known by their kind, nor a container's removing member: DMibRemovesEntries).
 // DMibCastsAwayConst: a parameter, or on a const member function its object, from whose pointee or referent the function may take
@@ -176,6 +178,7 @@
 #	define DMibReleasesOwned [[clang::annotate("malterlib-releases-owned")]]
 #	define DMibRunsGivenFunctionToCompletion [[clang::annotate("malterlib-runs-given-function-to-completion")]]
 #	define DMibFreshStorage [[clang::annotate("malterlib-fresh-storage")]]
+#	define DMibAdvancesWithin [[clang::annotate("malterlib-advances-within")]]
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #else
 #	define DMibActorEntries(...)
@@ -222,6 +225,7 @@
 #	define DMibReleasesOwned
 #	define DMibRunsGivenFunctionToCompletion
 #	define DMibFreshStorage
+#	define DMibAdvancesWithin
 #	define DMibDropsAnnotation
 #endif
 
