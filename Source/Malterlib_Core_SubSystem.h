@@ -22,7 +22,7 @@ namespace NMib
 		mark_nodebug t_CSubSystem *operator -> ();
 		mark_nodebug t_CSubSystem *f_GetUnsafe();
 
-		mark_nodebug void f_Construct(NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct);
+		mark_nodebug void f_Construct(DMibRunsGivenFunctionInPlace NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct);
 
 	private:
 		inline_never t_CSubSystem *fp_Create(NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct);
