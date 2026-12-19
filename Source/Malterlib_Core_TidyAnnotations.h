@@ -85,6 +85,23 @@
 //   works for, like the m_pThis of a CActorInternal. Verified where it is given: each argument of a call or construction, and each
 //   value stored into the member, is the own object of the code that gives it (this, or what is proven to be it), what that object
 //   holds by value, or null.
+// DMibNotGivenBack: a pointer, reference or view parameter whose argument the function never gives back, by its result, a part of it
+//   or what is reached through it, and never stores where it can be read after the call. A lookup whose key parameter is declared
+//   so is credited where it is called. Verified in the function's own body, at each return and each such store.
+// DMibRunsGivenFunctionInPlace: a callable parameter that the function only calls before it returns, keeping no copy of it. A
+//   closure written at such a call is judged as a lambda called in place there. Verified in the function's own body.
+// DMibReturnsAsyncDestroy: a function whose result, or what its future gives, is the awaiter of an async destroy, like
+//   fg_AsyncDestroy's. Its calls are checked as those of fg_AsyncDestroy are: awaited where made, the guard kept in a named local.
+// DMibRunsAtScopeEnd: the callable parameter of such a function that is the cleanup, run when the scope ends: what it captures by
+//   reference is checked as fg_AsyncDestroy's cleanup is.
+// DMibReadAtScopeEnd: a reference parameter of such a function whose argument the guard uses when the scope ends. The argument
+//   must then be a local of the function that awaits the guard, not a member, a reference parameter or a temporary.
+// DMibCastsAwayConst: a parameter, or on a const member function its object, from whose pointee or referent the function may take
+//   const away. The callers are then judged at the call for what they give: a pointer or reference to what they hold as const is
+//   reported there. Without it, const may be taken away only from what the function itself holds without const.
+// DMibDropsAnnotation: a function whose result is what it is given without the annotation of what that names, like fg_Unannotated
+//   (Malterlib_Core_General.h): the explicit way to bind a non-const reference or pointer to a declaration annotated DMibStaticStorage,
+//   DMibActorEntriesOf, DMibActorEntryCleared or DMibSetInConstructor where the annotation isn't kept.
 
 #if defined(__clang__)
 #	define DMibActorEntries(...) [[clang::annotate("malterlib-actor-entries", #__VA_ARGS__)]]
@@ -113,6 +130,13 @@
 #	define DMibDistinct [[clang::annotate("malterlib-distinct")]]
 #	define DMibReturnsNew [[clang::annotate("malterlib-returns-new")]]
 #	define DMibOwnActor [[clang::annotate("malterlib-own-actor")]]
+#	define DMibNotGivenBack [[clang::annotate("malterlib-not-given-back")]]
+#	define DMibRunsGivenFunctionInPlace [[clang::annotate("malterlib-runs-given-function-in-place")]]
+#	define DMibReturnsAsyncDestroy [[clang::annotate("malterlib-returns-async-destroy")]]
+#	define DMibRunsAtScopeEnd [[clang::annotate("malterlib-runs-at-scope-end")]]
+#	define DMibReadAtScopeEnd [[clang::annotate("malterlib-read-at-scope-end")]]
+#	define DMibCastsAwayConst [[clang::annotate("malterlib-casts-away-const")]]
+#	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #else
 #	define DMibActorEntries(...)
 #	define DMibActorEntriesOf(d_Member)
@@ -140,6 +164,13 @@
 #	define DMibDistinct
 #	define DMibReturnsNew
 #	define DMibOwnActor
+#	define DMibNotGivenBack
+#	define DMibRunsGivenFunctionInPlace
+#	define DMibReturnsAsyncDestroy
+#	define DMibRunsAtScopeEnd
+#	define DMibReadAtScopeEnd
+#	define DMibCastsAwayConst
+#	define DMibDropsAnnotation
 #endif
 
 // MAL-250 validation only: the annotations of that work switched off, to compare its build with the one before it.
