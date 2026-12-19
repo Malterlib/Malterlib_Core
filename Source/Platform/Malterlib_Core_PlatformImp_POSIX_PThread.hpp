@@ -278,8 +278,8 @@ namespace
 			DMibErrorSystemImp("glibc thread local index out of range");
 
 		auto pLevel2Pointers = reinterpret_cast<NAtomic::TCAtomic<uint8 *> *>(fg_UncheckedAddress<uint8 *>(_ThreadID) + _thread_db_pthread_specific[EGlibcThreadDbDescriptor_Offset]);
-		auto &Level2PointerSlot = pLevel2Pointers[iLevel2];
-		uint8 *pLevel2Address = Level2PointerSlot.f_Load(NAtomic::gc_MemoryOrder_Acquire);
+		auto &pLevel2Slot = pLevel2Pointers[iLevel2];
+		uint8 *pLevel2Address = pLevel2Slot.f_Load(NAtomic::gc_MemoryOrder_Acquire);
 		if (pLevel2Address || !_bCreate)
 			return pLevel2Address;
 
@@ -291,7 +291,7 @@ namespace
 			DMibErrorSystemImp(NMib::NPlatform::fg_FormatErrno("calloc (thread local block)", errno));
 
 		uint8 *pExpected = nullptr;
-		if (Level2PointerSlot.f_CompareExchangeStrong(pExpected, static_cast<uint8 *>(pNewLevel2), NAtomic::gc_MemoryOrder_AcquireRelease, NAtomic::gc_MemoryOrder_Acquire))
+		if (pLevel2Slot.f_CompareExchangeStrong(pExpected, static_cast<uint8 *>(pNewLevel2), NAtomic::gc_MemoryOrder_AcquireRelease, NAtomic::gc_MemoryOrder_Acquire))
 			return static_cast<uint8 *>(pNewLevel2);
 
 		free(pNewLevel2);
@@ -1218,7 +1218,7 @@ umint NSys::fg_Thread_GetCurrentUIDAlternate()
 #	endif
 }
 
-umint NSys::fg_GetThreadSelf_Safe()
+DMibCastsAwayConst umint NSys::fg_GetThreadSelf_Safe()
 {
 	return (umint)pthread_self();
 }

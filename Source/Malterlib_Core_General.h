@@ -141,7 +141,7 @@ namespace NMib
 	// The pointer as an integer: the address leaves the checks here. Only for the platform layer's conversions of native handles and
 	// addresses.
 	template <typename tf_CType>
-	mark_artificial mark_nodebug inline_always_debug umint fg_UncheckedInteger(tf_CType const volatile *_pValue) noexcept;
+	mark_artificial mark_nodebug inline_always_debug umint fg_UncheckedInteger(DMibUncheckedAddress tf_CType const volatile *_pValue) noexcept;
 
 	template <typename tf_CType>
 	mark_artificial mark_nodebug constexpr inline_always_debug NTraits::TCRemoveReference<tf_CType> &&fg_MoveAllowConst(DMibReturnsPart() tf_CType &&_ToMove) noexcept;

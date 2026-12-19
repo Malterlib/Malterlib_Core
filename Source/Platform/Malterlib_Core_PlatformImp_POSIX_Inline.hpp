@@ -46,21 +46,20 @@ namespace NMib::NSys
 	}
 #endif
 
-	inline_always umint fg_GetThreadSelf()
+	DMibCastsAwayConst inline_always umint fg_GetThreadSelf()
 	{
 #ifdef DMibSafeThreadLocals
 		return fg_GetThreadSelf_Safe();
 #elif defined(DPlatformFamily_macOS)
 #	if DPlatformVersion >= 1070
-		umint Return;
 #		if defined(__i386__)
 		umint __attribute__((address_space(256))) *pAddress = 0;
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__x86_64__)
 		umint __attribute__((address_space(256))) *pAddress = 0;
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__aarch64__)
-		Return = fg_GetThreadPointer() - sizeof(void *) * 28;
+		DMibCastsAwayConst umint const Return = fg_GetThreadPointer() - sizeof(void *) * 28;
 #		else
 #			error "Not Implemented"
 #		endif
@@ -69,16 +68,14 @@ namespace NMib::NSys
 		return Return;
 
 #	elif DPlatformVersion >= 1050
-		umint Return;
-
 #		if defined(__i386__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)g_ThreadSelfOffset;
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__x86_64__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)g_ThreadSelfOffset;
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__ppc__) || defined(__ppc64__)
-		return fg_GetThreadSelf_Safe();
+		DMibCastsAwayConst umint const Return = fg_GetThreadSelf_Safe();
 #		else
 #			error "Not Implemented"
 #		endif
@@ -91,15 +88,14 @@ namespace NMib::NSys
 #	endif
 #elif defined(DPlatformFamily_Linux)
 #	ifdef DMibAssumeGlibc
-		umint Return;
 #		if defined(__i386__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)0x8;
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__x86_64__)
 		umint __attribute__((address_space(257))) *pAddress = (umint __attribute__((address_space(257))) *)0x10;
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__aarch64__)
-		Return = fg_GetThreadPointer() - g_ThreadSelfOffset;
+		DMibCastsAwayConst umint const Return = fg_GetThreadPointer() - g_ThreadSelfOffset;
 #		else
 #			error "Not Implemented"
 #		endif
@@ -207,31 +203,29 @@ namespace NMib::NSys
 		return fg_GetThreadLocal_Safe(_iVariable);
 #elif defined(DPlatformFamily_macOS)
 #	if DPlatformVersion >= 1070
-		umint Return;
 #		if defined(__i386__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)(_iVariable * 4);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__x86_64__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)(_iVariable * 8);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__aarch64__)
 		umint *pThreadLocals = (umint *)fg_GetThreadPointer();
-		Return = pThreadLocals[_iVariable];
+		DMibCastsAwayConst umint const Return = pThreadLocals[_iVariable];
 #		else
 #			error "Not Implemented"
 #		endif
 		DMibFastCheck(Return == fg_GetThreadLocal_Safe(_iVariable));
 		return Return;
 #	elif DPlatformVersion >= 1050
-		umint Return;
 #		if defined(__i386__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)(_iVariable * 4 + g_ThreadLocalOffset);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__x86_64__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)(_iVariable * 8 + g_ThreadLocalOffset);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__ppc__) || defined(__ppc64__)
-		return fg_GetThreadLocal_Safe(_iVariable);
+		DMibCastsAwayConst umint const Return = fg_GetThreadLocal_Safe(_iVariable);
 #		else
 #			error "Not Implemented"
 #		endif
@@ -243,21 +237,20 @@ namespace NMib::NSys
 #	endif
 #elif defined(DPlatformFamily_Linux)
 #	ifdef DMibStaticThreadLocals
-		umint Return;
 #		if defined(__i386__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)(_iVariable);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__x86_64__)
 		umint __attribute__((address_space(257))) *pAddress = (umint __attribute__((address_space(257))) *)(_iVariable);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__aarch64__)
-		Return = *((umint *)(fg_GetThreadPointer() + _iVariable));
+		DMibCastsAwayConst umint const Return = *((umint *)(fg_GetThreadPointer() + _iVariable));
 #		else
 #			error "Not Implemented"
 #		endif
 		return Return;
 #	elif defined(DMibConfig_LinuxOptimizeGlibcThreadLocals)
-		umint Return = NPrivate::fg_GetThreadLocal_Glibc(_iVariable);
+		DMibCastsAwayConst umint const Return = NPrivate::fg_GetThreadLocal_Glibc(_iVariable);
 		DMibFastCheck(Return == fg_GetThreadLocal_Safe(_iVariable));
 		return Return;
 #	else
@@ -311,25 +304,25 @@ namespace NMib::NSys
 	inline_always void *fg_Thread_GetLocalFast(umint _iVariable)
 	{
 #if defined(DPlatformFamily_Linux)
-		umint Return;
 #	ifdef DMibStaticThreadLocals
 #		if defined(__i386__)
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)(_iVariable);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__x86_64__)
 		umint __attribute__((address_space(257))) *pAddress = (umint __attribute__((address_space(257))) *)(_iVariable);
-		Return = *pAddress;
+		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__aarch64__)
-		Return = *((umint *)(fg_GetThreadPointer() + _iVariable));
+		DMibCastsAwayConst umint const Return = *((umint *)(fg_GetThreadPointer() + _iVariable));
 #		else
 #			error "Not Implemented"
 #		endif
+		return (void *)Return;
 #	elif defined(DMibConfig_LinuxOptimizeGlibcThreadLocals)
-		Return = NPrivate::fg_GetThreadLocalFast_Glibc(_iVariable);
+		DMibCastsAwayConst umint const Return = NPrivate::fg_GetThreadLocalFast_Glibc(_iVariable);
+		return (void *)Return;
 #	else
 		return (void *)fg_GetThreadLocal(_iVariable);
 #	endif
-		return (void *)Return;
 #else
 		return (void *)fg_GetThreadLocal(_iVariable);
 #endif
@@ -347,7 +340,7 @@ namespace NMib::NSys
 
 	inline_always void *fg_Thread_GetCurrent()
 	{
-		return fg_UncheckedAddress<void *>(fg_GetThreadSelf());
+		return (void *)fg_GetThreadSelf();
 	}
 
 	inline_always umint fg_Thread_GetCurrentUID()

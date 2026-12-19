@@ -107,6 +107,10 @@
 //   container_of, placement storage); each use is listed in UNVERIFIED-FUNCTIONS.md.
 // DMibOwnedPart: a pointer data member whose target (of a buffer every element, of a node pointer the node) belongs to the object
 //   and lives at least as long as the object holds it, by unique or shared ownership: a part of the object for every rule.
+// DMibReturnsReachable: on a function (the object form) or a parameter: what the function returns is reachable from that object,
+//   through any members, pointers and links, and valid while it is, but not a part of it: an intrusive collection's lookups.
+// DMibOwnsLinked: a by-value intrusive collection member whose linked objects belong to the object that holds it: what its
+//   DMibReturnsReachable accessors give, and what is linked into it, is a part of that object.
 // DMibReplacesHeldValue: a member function that ends or replaces a value the object holds by value, like an optional's f_Clear or a
 //   variant's f_Set (not operator = or a destructor, known by their kind, nor a container's removing member: DMibRemovesEntries).
 // DMibCastsAwayConst: a parameter, or on a const member function its object, from whose pointee or referent the function may take
@@ -154,6 +158,8 @@
 #	define DMibUnverified [[clang::annotate("malterlib-unverified")]]
 #	define DMibOwnedPart [[clang::annotate("malterlib-owned-part")]]
 #	define DMibReplacesHeldValue [[clang::annotate("malterlib-replaces-held-value")]]
+#	define DMibReturnsReachable() [[clang::annotate("malterlib-returns-reachable")]]
+#	define DMibOwnsLinked [[clang::annotate("malterlib-owns-linked")]]
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #else
 #	define DMibActorEntries(...)
@@ -193,6 +199,8 @@
 #	define DMibUnverified
 #	define DMibOwnedPart
 #	define DMibReplacesHeldValue
+#	define DMibReturnsReachable()
+#	define DMibOwnsLinked
 #	define DMibDropsAnnotation
 #endif
 

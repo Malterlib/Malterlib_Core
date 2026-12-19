@@ -661,7 +661,7 @@ void NSys::fg_Thread_FreeLocal(umint _iStorage)
 
 void NSys::fg_Thread_SetLocal(umint _iStorage, void *_pData)
 {
-	auto pAlloc = (void **)(fg_UncheckedAddress<uint8 *>(NMib::NSys::fg_GetThreadSelf()) DAddThreadSelfOffset + smint(_iStorage));
+	auto pAlloc = (void **)((uint8 *)NMib::NSys::fg_GetThreadSelf() DAddThreadSelfOffset + smint(_iStorage));
 	*pAlloc = _pData;
 }
 
