@@ -116,7 +116,7 @@ namespace NMib
 	}
 
 	template <typename tf_CType, typename tf_CTypeToCopyTo>
-	mark_artificial mark_nodebug constexpr inline_always_debug decltype(auto) fg_ForwardAs(tf_CTypeToCopyTo &&_ToForward) noexcept;
+	mark_artificial mark_nodebug constexpr inline_always_debug decltype(auto) fg_ForwardAs(DMibReturnsPart() tf_CTypeToCopyTo &&_ToForward) noexcept;
 
 	template <typename tf_CType>
 	mark_artificial mark_nodebug constexpr inline_always_debug NTraits::TCRemoveReference<tf_CType> &&fg_Move(tf_CType &&_ToMove) noexcept
@@ -133,8 +133,18 @@ namespace NMib
 	template <typename tf_CType>
 	DMibDropsAnnotation mark_artificial mark_nodebug constexpr inline_always_debug tf_CType &fg_Unannotated(tf_CType &_Object) noexcept;
 
+	// The integer as a pointer: it holds an address whose origin the checks don't follow (DMibUncheckedAddress), and the caller vouches
+	// that it isn't the address of a const object. Only for the platform layer's conversions of native handles and addresses.
+	template <typename tf_CPointer>
+	mark_artificial mark_nodebug inline_always_debug tf_CPointer fg_UncheckedAddress(DMibUncheckedAddress umint _Value) noexcept;
+
+	// The pointer as an integer: the address leaves the checks here. Only for the platform layer's conversions of native handles and
+	// addresses.
 	template <typename tf_CType>
-	mark_artificial mark_nodebug constexpr inline_always_debug NTraits::TCRemoveReference<tf_CType> &&fg_MoveAllowConst(tf_CType &&_ToMove) noexcept;
+	mark_artificial mark_nodebug inline_always_debug umint fg_UncheckedInteger(tf_CType const volatile *_pValue) noexcept;
+
+	template <typename tf_CType>
+	mark_artificial mark_nodebug constexpr inline_always_debug NTraits::TCRemoveReference<tf_CType> &&fg_MoveAllowConst(DMibReturnsPart() tf_CType &&_ToMove) noexcept;
 
 	// NOLINTBEGIN(malterlib-header-declarations-only): deduced return type, used by Core's string container .hpp files, which are included before this .hpp
 	template <typename tf_CDestination, typename tf_CSetTo>
@@ -157,13 +167,13 @@ namespace NMib
 	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType volatile &fg_Volatile(tf_CType &_In) noexcept;
 
 	template <typename tf_CType>
-	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType const &fg_Const(tf_CType const &_In) noexcept;
+	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType const &fg_Const(DMibReturnsPart() tf_CType const &_In) noexcept;
 
 	template <typename tf_CType, TCEnableIf<NTraits::cIsRValueReference<tf_CType> || !NTraits::cIsReference<tf_CType>> * = nullptr>
-	mark_artificial mark_nodebug constexpr inline_always_debug decltype(auto) fg_ConstOrMove(tf_CType &&_In) noexcept;
+	mark_artificial mark_nodebug constexpr inline_always_debug decltype(auto) fg_ConstOrMove(DMibReturnsPart() tf_CType &&_In) noexcept;
 
 	template <typename tf_CType, TCEnableIf<!NTraits::cIsRValueReference<tf_CType> && NTraits::cIsReference<tf_CType>> * = nullptr>
-	mark_artificial mark_nodebug constexpr inline_always_debug auto fg_ConstOrMove(tf_CType &&_In) noexcept -> NTraits::TCRemoveReference<tf_CType> const &;
+	mark_artificial mark_nodebug constexpr inline_always_debug auto fg_ConstOrMove(DMibReturnsPart() tf_CType &&_In) noexcept -> NTraits::TCRemoveReference<tf_CType> const &;
 
 	template <typename t_CValue>
 	struct TCMoveValueFunctor
@@ -179,7 +189,7 @@ namespace NMib
 	template <typename t_CType>
 	struct TCCopy
 	{
-		mark_nodebug TCCopy(t_CType const &_Data);
+		mark_nodebug TCCopy(DMibKeepsArgument t_CType const &_Data);
 
 		mark_nodebug TCCopy(TCCopy const &_Other);
 
@@ -192,12 +202,12 @@ namespace NMib
 	};
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug TCCopy<tf_CType> fg_Copy(tf_CType const &_In);
+	mark_nodebug inline_always_debug TCCopy<tf_CType> fg_Copy(DMibReturnsPart() tf_CType const &_In);
 
 	template <typename t_CType>
 	struct TCByValue
 	{
-		mark_nodebug TCByValue(t_CType const &_Data);
+		mark_nodebug TCByValue(DMibKeepsArgument t_CType const &_Data);
 
 		mark_nodebug TCByValue(TCByValue const &_Other);
 
@@ -210,7 +220,7 @@ namespace NMib
 	};
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug TCByValue<tf_CType> fg_ByValue(tf_CType const &_In);
+	mark_nodebug inline_always_debug TCByValue<tf_CType> fg_ByValue(DMibReturnsPart() tf_CType const &_In);
 
 	template <typename t_CType>
 	struct TCExplicit
@@ -406,25 +416,25 @@ namespace NMib
 	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType &_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const &_In);
+	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(DMibReturnsPart() DMibCastsAwayConst tf_CType const &_In);
 
 	template <typename tf_CType>
 	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType volatile &_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(tf_CType const volatile &_In);
+	mark_nodebug inline_always_debug tf_CType &fg_RemoveQualifiers(DMibReturnsPart() DMibCastsAwayConst tf_CType const volatile &_In);
 
 	template <typename tf_CType>
 	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType &&_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const &&_In);
+	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(DMibReturnsPart() DMibCastsAwayConst tf_CType const &&_In);
 
 	template <typename tf_CType>
 	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType volatile &&_In);
 
 	template <typename tf_CType>
-	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(tf_CType const volatile &&_In);
+	mark_nodebug inline_always_debug tf_CType &&fg_RemoveQualifiers(DMibReturnsPart() DMibCastsAwayConst tf_CType const volatile &&_In);
 
 	template <typename t_CType>
 	struct TCLambdaMover
@@ -956,9 +966,9 @@ namespace NMib
 
 	struct CConstExprSubStr
 	{
-		constexpr CConstExprSubStr(ch8 const *_pString, umint _Len);
+		constexpr CConstExprSubStr(DMibKeepsArgument ch8 const *_pString, umint _Len);
 
-		constexpr CConstExprSubStr(ch8 const *_pString);
+		constexpr CConstExprSubStr(DMibKeepsArgument ch8 const *_pString);
 
 		consteval ch8 const *data() const;
 

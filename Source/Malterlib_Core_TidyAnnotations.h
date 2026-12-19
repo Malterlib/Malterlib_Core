@@ -99,6 +99,16 @@
 //   reference is checked as fg_AsyncDestroy's cleanup is.
 // DMibReadAtScopeEnd: a reference parameter of such a function whose argument the guard uses when the scope ends. The argument
 //   must then be a local of the function that awaits the guard, not a member, a reference parameter or a temporary.
+// DMibUncheckedAddress: an integer parameter that holds an address whose origin the checks don't follow, like fg_UncheckedAddress's
+//   (Malterlib_Core_General.h): the platform layer's explicit conversion of a native handle or address. A caller gives it any integer.
+// DMibUnverified: a function whose declarations are taken as given: its body isn't checked against them by the flow rules
+//   (the returned part, keeping, const removal, integer and pointer conversions). Its callers are checked against its declarations
+//   as any function's. Only for the few lines the checks can't follow by construction (a cast past a header, a tagged link,
+//   container_of, placement storage); each use is listed in UNVERIFIED-FUNCTIONS.md.
+// DMibOwnedPart: a pointer data member whose target (of a buffer every element, of a node pointer the node) belongs to the object
+//   and lives at least as long as the object holds it, by unique or shared ownership: a part of the object for every rule.
+// DMibReplacesHeldValue: a member function that ends or replaces a value the object holds by value, like an optional's f_Clear or a
+//   variant's f_Set (not operator = or a destructor, known by their kind, nor a container's removing member: DMibRemovesEntries).
 // DMibCastsAwayConst: a parameter, or on a const member function its object, from whose pointee or referent the function may take
 //   const away. The callers are then judged at the call for what they give: a pointer or reference to what they hold as const is
 //   reported there. Without it, const may be taken away only from what the function itself holds without const.
@@ -140,6 +150,10 @@
 #	define DMibRunsAtScopeEnd [[clang::annotate("malterlib-runs-at-scope-end")]]
 #	define DMibReadAtScopeEnd [[clang::annotate("malterlib-read-at-scope-end")]]
 #	define DMibCastsAwayConst [[clang::annotate("malterlib-casts-away-const")]]
+#	define DMibUncheckedAddress [[clang::annotate("malterlib-unchecked-address")]]
+#	define DMibUnverified [[clang::annotate("malterlib-unverified")]]
+#	define DMibOwnedPart [[clang::annotate("malterlib-owned-part")]]
+#	define DMibReplacesHeldValue [[clang::annotate("malterlib-replaces-held-value")]]
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #else
 #	define DMibActorEntries(...)
@@ -175,6 +189,10 @@
 #	define DMibRunsAtScopeEnd
 #	define DMibReadAtScopeEnd
 #	define DMibCastsAwayConst
+#	define DMibUncheckedAddress
+#	define DMibUnverified
+#	define DMibOwnedPart
+#	define DMibReplacesHeldValue
 #	define DMibDropsAnnotation
 #endif
 

@@ -32,13 +32,13 @@ namespace NMib
 		void *fg_FunctionPtrToVoidPtr(tf_CFunction _Function);
 
 		template <typename tf_CContainer, typename tf_CFunctor>
-		void fg_ForEachAbortable(tf_CContainer &&_Container, tf_CFunctor &&_Functor);
+		void fg_ForEachAbortable(tf_CContainer &&_Container, DMibRunsGivenFunctionInPlace tf_CFunctor &&_Functor);
 
 		template <typename tf_CContainer, typename tf_CFunctor>
-		void fg_ForEach(tf_CContainer &&_Container, tf_CFunctor &&_Functor);
+		void fg_ForEach(tf_CContainer &&_Container, DMibRunsGivenFunctionInPlace tf_CFunctor &&_Functor);
 
 		template <typename tf_CInteger, typename tf_FOnCheck>
-		void fg_ChunkRange(tf_CInteger _Start, tf_CInteger _End, tf_CInteger _ChunkSize, tf_FOnCheck &&_fOnChunk);
+		void fg_ChunkRange(tf_CInteger _Start, tf_CInteger _End, tf_CInteger _ChunkSize, DMibRunsGivenFunctionInPlace tf_FOnCheck &&_fOnChunk);
 
 		template <typename t_CType>
 		struct TCTypeID
@@ -260,10 +260,10 @@ namespace NMib
 	namespace NStr
 	{
 		template <typename tf_CType>
-		constexpr inline_always typename TCStr<tf_CType>::CChar const *begin(TCStr<tf_CType> const &_String);
+		constexpr inline_always typename TCStr<tf_CType>::CChar const *begin(DMibReturnsPart() TCStr<tf_CType> const &_String);
 
 		template <typename tf_CType>
-		constexpr inline_always typename TCStr<tf_CType>::CChar const *end(TCStr<tf_CType> const &_String);
+		constexpr inline_always typename TCStr<tf_CType>::CChar const *end(DMibReturnsPart() TCStr<tf_CType> const &_String);
 	}
 
 	namespace NIntrusive

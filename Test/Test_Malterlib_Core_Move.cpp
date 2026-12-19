@@ -72,7 +72,7 @@ struct CTestAVLTree
 {
 	struct CCompare
 	{
-		inline_small NMib::NStr::CStr const &operator () (CTestAVLTree const &_Object) const;
+		inline_small NMib::NStr::CStr const &operator () (DMibReturnsPart() CTestAVLTree const &_Object) const;
 	};
 
 	CTestAVLTree();
@@ -81,7 +81,7 @@ struct CTestAVLTree
 	NMib::NIntrusive::TCAVLLink<> m_Link;
 };
 
-NMib::NStr::CStr const &CTestAVLTree::CCompare::operator () (CTestAVLTree const &_Object) const
+NMib::NStr::CStr const &CTestAVLTree::CCompare::operator () (DMibReturnsPart() CTestAVLTree const &_Object) const
 {
 	return _Object.m_Data;
 }

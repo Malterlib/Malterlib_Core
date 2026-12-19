@@ -33,7 +33,7 @@ namespace NMib
 		}
 
 		template <typename tf_CContainer, typename tf_CFunctor>
-		void fg_ForEachAbortable(tf_CContainer &&_Container, tf_CFunctor &&_Functor)
+		void fg_ForEachAbortable(tf_CContainer &&_Container, DMibRunsGivenFunctionInPlace tf_CFunctor &&_Functor)
 		{
 			auto Iter = _Container.f_GetIterator();
 			while (Iter)
@@ -45,7 +45,7 @@ namespace NMib
 		}
 
 		template <typename tf_CContainer, typename tf_CFunctor>
-		void fg_ForEach(tf_CContainer &&_Container, tf_CFunctor &&_Functor)
+		void fg_ForEach(tf_CContainer &&_Container, DMibRunsGivenFunctionInPlace tf_CFunctor &&_Functor)
 		{
 			auto Iter = _Container.f_GetIterator();
 			while (Iter)
@@ -56,7 +56,7 @@ namespace NMib
 		}
 
 		template <typename tf_CInteger, typename tf_FOnCheck>
-		void fg_ChunkRange(tf_CInteger _Start, tf_CInteger _End, tf_CInteger _ChunkSize, tf_FOnCheck &&_fOnChunk)
+		void fg_ChunkRange(tf_CInteger _Start, tf_CInteger _End, tf_CInteger _ChunkSize, DMibRunsGivenFunctionInPlace tf_FOnCheck &&_fOnChunk)
 		{
 			for (tf_CInteger iOutput = _Start; iOutput < _End;)
 			{
@@ -416,25 +416,25 @@ namespace NMib
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *begin(TCVector<tf_CType> &_Container)
+		constexpr inline_always tf_CType *begin(DMibReturnsPart() TCVector<tf_CType> &_Container)
 		{
 			return _Container.f_GetArray();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *begin(TCVector<tf_CType> const &_Container)
+		constexpr inline_always tf_CType const *begin(DMibReturnsPart() TCVector<tf_CType> const &_Container)
 		{
 			return _Container.f_GetArray();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *end(TCVector<tf_CType> &_Container)
+		constexpr inline_always tf_CType *end(DMibReturnsPart() TCVector<tf_CType> &_Container)
 		{
 			return _Container.f_GetArray() + _Container.f_GetLen();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *end(TCVector<tf_CType> const &_Container)
+		constexpr inline_always tf_CType const *end(DMibReturnsPart() TCVector<tf_CType> const &_Container)
 		{
 			return _Container.f_GetArray() + _Container.f_GetLen();
 		}
@@ -443,13 +443,13 @@ namespace NMib
 	namespace NStr
 	{
 		template <typename tf_CType>
-		constexpr inline_always typename TCStr<tf_CType>::CChar const *begin(TCStr<tf_CType> const &_String)
+		constexpr inline_always typename TCStr<tf_CType>::CChar const *begin(DMibReturnsPart() TCStr<tf_CType> const &_String)
 		{
 			return _String.f_GetStr();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always typename TCStr<tf_CType>::CChar const *end(TCStr<tf_CType> const &_String)
+		constexpr inline_always typename TCStr<tf_CType>::CChar const *end(DMibReturnsPart() TCStr<tf_CType> const &_String)
 		{
 			return _String.f_GetStr() + _String.f_GetLen();
 		}
