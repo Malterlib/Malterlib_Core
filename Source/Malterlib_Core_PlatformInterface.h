@@ -122,8 +122,17 @@ namespace NMib
 		int fg_Mem_PrepareSpawnAttributes(void *_pSpawnAttributes);
 #endif
 
-		void *fg_Mem_VirtualAllocInRange(umint &_Size, uint8 *_pLower, uint8 *_pUpper, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default, umint _Alignment = 0);
-		void *fg_Mem_VirtualAlloc(umint &_Size, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default, umint _Alignment = 0);
+		DMibFreshStorage void *fg_Mem_VirtualAllocInRange
+			(
+				umint &_Size
+				, uint8 *_pLower
+				, uint8 *_pUpper
+				, EAllocationFlag _AllocFlags
+				, ENumaNode _NumaNode = ENumaNode_Default
+				, umint _Alignment = 0
+			)
+		;
+		DMibFreshStorage void *fg_Mem_VirtualAlloc(umint &_Size, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default, umint _Alignment = 0);
 		void *fg_Mem_VirtualRealloc(void *_pMem, umint &_Size, umint _OldSize, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default);
 		void *fg_Mem_VirtualResize(void *_pMem, umint &_Size, umint _OldSize, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default);
 		umint fg_Mem_VirtualGranularityAlloc(bool _bLargePages);
