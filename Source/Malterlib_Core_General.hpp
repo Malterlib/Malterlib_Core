@@ -47,7 +47,7 @@ namespace NMib
 	}
 
 	template <typename tf_CType>
-	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType &fg_Unannotated(tf_CType &_Object) noexcept
+	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType &fg_Unannotated(DMibReturnsPart() tf_CType &_Object) noexcept
 	{
 		return _Object;
 	}

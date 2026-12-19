@@ -131,7 +131,7 @@ namespace NMib
 	// The object, without the annotation it is declared with (DMibDropsAnnotation): a non-const reference to it given on doesn't carry
 	// the annotation of a declaration annotated DMibStaticStorage, DMibActorEntriesOf, DMibActorEntryCleared or DMibSetInConstructor.
 	template <typename tf_CType>
-	DMibDropsAnnotation mark_artificial mark_nodebug constexpr inline_always_debug tf_CType &fg_Unannotated(tf_CType &_Object) noexcept;
+	DMibDropsAnnotation mark_artificial mark_nodebug constexpr inline_always_debug tf_CType &fg_Unannotated(DMibReturnsPart() tf_CType &_Object) noexcept;
 
 	// The integer as a pointer: it holds an address whose origin the checks don't follow (DMibUncheckedAddress), and the caller vouches
 	// that it isn't the address of a const object. Only for the platform layer's conversions of native handles and addresses.
