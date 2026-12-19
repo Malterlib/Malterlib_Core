@@ -1747,6 +1747,26 @@ Compile
 			!PlatformFamily "Windows"
 		}
 	}
+	OmitFramePointer false // Profilers walk the stacks through the frame pointers
+	{
+		&
+		{
+			MalterlibKeepFramePointers true
+		}
+	}
+	ExtraCompilerFlags =+ "-mno-omit-leaf-frame-pointer" // arm64 otherwise leaves out the frame record of leaf functions
+	{
+		&
+		{
+			MalterlibKeepFramePointers true
+			!PlatformFamily "Windows"
+			|
+			{
+				Architecture "arm64"
+				Architecture "arm64e"
+			}
+		}
+	}
 	OmitFramePointer false // 32-bit Windows stack traces walk the EBP chain
 	{
 		&

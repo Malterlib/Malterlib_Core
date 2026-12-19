@@ -152,6 +152,8 @@ Property
 	MalterlibSupportSanitizerEnable_UndefinedBehavior: bool = (Sanitizer_UndefinedBehavior <==> "UBSan") // User(Debug)=true: Enable undefined behavior sanitizer
 	MalterlibSupportSanitizerEnable_NoRecover: bool = false // User(Debug)=true: Don't recover from sanitizer errors. Useful for running automated tests.
 
+	MalterlibKeepFramePointers: bool = false // User(Debug)=true: Keep frame pointers in optimized code, so that profilers such as perf can walk complete stacks
+
 	// User(Debug)=true: Enable to support sanitizer debugging such as ASAN on macOS. Implicitly turns on default toolchain, and system memory manager
 	MalterlibSupportSanitizers: bool = false
 	MalterlibSupportSanitizers true
