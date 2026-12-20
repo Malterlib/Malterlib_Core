@@ -185,7 +185,7 @@ namespace NMib
 		CSystem(bool _bIsDll);
 		~CSystem();
 
-		void f_AddSubSystem(CSubSystem &_SubSystem);
+		void f_AddSubSystem(DMibUnlinksEntry CSubSystem &_SubSystem);
 
 		CVirtualMachineInfo const &f_GetVirtualMachineInfo() const;
 
@@ -459,7 +459,7 @@ namespace NMib
 
 		void f_Init(CSystem *_pSystem);
 
-		void f_AddAggregate(NStorage::CAggregate *_pAggregate);
+		void f_AddAggregate(DMibUnlinksEntry NStorage::CAggregate *_pAggregate);
 		void f_RemoveAggregate(NStorage::CAggregate *_pAggregate);
 
 		CSystem *m_pSystem;

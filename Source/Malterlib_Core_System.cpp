@@ -882,7 +882,7 @@ namespace NMib
 		m_pSystem = _pSystem;
 	}
 
-	void CSystemModule::f_AddAggregate(NStorage::CAggregate *_pAggregate)
+	void CSystemModule::f_AddAggregate(DMibUnlinksEntry NStorage::CAggregate *_pAggregate)
 	{
 		DMibLock(m_Lock);
 		DMibFastCheck(m_pSystem); // System must exist

@@ -58,7 +58,7 @@ namespace NMib
 	{
 	}
 
-	void CSystem::f_AddSubSystem(CSubSystem &_SubSystem)
+	void CSystem::f_AddSubSystem(DMibUnlinksEntry CSubSystem &_SubSystem)
 	{
 		DMibLock(mp_SubSystemsLock);
 		mp_SubSystems.f_InsertFirst(_SubSystem);
