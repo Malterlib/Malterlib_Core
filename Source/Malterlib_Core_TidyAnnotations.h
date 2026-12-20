@@ -132,6 +132,27 @@
 // DMibDropsAnnotation: a function whose result is what it is given without the annotation of what that names, like fg_Unannotated
 //   (Malterlib_Core_General.h): the explicit way to bind a non-const reference or pointer to a declaration annotated DMibStaticStorage,
 //   DMibActorEntriesOf, DMibActorEntryCleared or DMibSetInConstructor where the annotation isn't kept.
+//
+// The declarations of a container, by which DMibActorEntries collections of it are judged:
+// DMibEntryContainer(Parameter): a container class template whose elements are of the template parameter Parameter. Its member
+//   functions then say what they do to the entries, and its own code is judged at the calls of those functions, not in its bodies.
+// DMibEntryIterator: an iterator class of such a container: what it designates is an entry of the container it was taken from.
+// DMibRemovesEntries: a member function that may destroy or move entries (a removal, a clear, a reallocating insertion), or a
+//   parameter given a collection that loses entries.
+// DMibGivesEntry: a member function whose result refers to an entry (a lookup, an iterator).
+// DMibGivesEntryKey: a member function whose result is the key of an entry.
+// DMibGivesView: a member function whose result is a view of the entries.
+// DMibAddsEntry: a member function that adds an entry and keeps every entry where it is.
+// DMibKeepsEntries: a non-const member function that keeps every entry where it is (an iterator's step, a list's relinking sort).
+// DMibActorEntryKey(Member): a variable, parameter or data member that holds the key of an entry the code added to Member, a
+//   DMibActorEntries(..., Owner) collection, so a removal by that key is the adding call's own.
+//
+// The declarations of a helper, on a parameter, or on a member function for its object:
+// DMibEndsArgument: the function ends what the argument designates (a destructor call, a delete). Its body isn't judged for that;
+//   each call is, as an end of what it is given.
+// DMibMovesFromArgument: the function moves from what the argument designates. Judged at each call alike.
+// DMibConstructsInPlace: the function makes an object in the storage the argument designates, which replaces what was there.
+//   Judged at each call alike.
 
 #if defined(__clang__)
 #	define DMibActorEntries(...) [[clang::annotate("malterlib-actor-entries", #__VA_ARGS__)]]
@@ -180,6 +201,18 @@
 #	define DMibFreshStorage [[clang::annotate("malterlib-fresh-storage")]]
 #	define DMibAdvancesWithin [[clang::annotate("malterlib-advances-within")]]
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
+#	define DMibEntryContainer(d_Parameter) [[clang::annotate("malterlib-entry-container", #d_Parameter)]]
+#	define DMibEntryIterator [[clang::annotate("malterlib-entry-iterator")]]
+#	define DMibRemovesEntries [[clang::annotate("malterlib-removes-entries")]]
+#	define DMibGivesEntry [[clang::annotate("malterlib-gives-entry")]]
+#	define DMibGivesEntryKey [[clang::annotate("malterlib-gives-entry-key")]]
+#	define DMibGivesView [[clang::annotate("malterlib-gives-view")]]
+#	define DMibAddsEntry [[clang::annotate("malterlib-adds-entry")]]
+#	define DMibKeepsEntries [[clang::annotate("malterlib-keeps-entries")]]
+#	define DMibActorEntryKey(d_Member) [[clang::annotate("malterlib-actor-entry-key", #d_Member)]]
+#	define DMibEndsArgument [[clang::annotate("malterlib-ends-argument")]]
+#	define DMibMovesFromArgument [[clang::annotate("malterlib-moves-from-argument")]]
+#	define DMibConstructsInPlace [[clang::annotate("malterlib-constructs-in-place")]]
 #else
 #	define DMibActorEntries(...)
 #	define DMibActorEntriesOf(d_Member)
@@ -227,6 +260,18 @@
 #	define DMibFreshStorage
 #	define DMibAdvancesWithin
 #	define DMibDropsAnnotation
+#	define DMibEntryContainer(d_Parameter)
+#	define DMibEntryIterator
+#	define DMibRemovesEntries
+#	define DMibGivesEntry
+#	define DMibGivesEntryKey
+#	define DMibGivesView
+#	define DMibAddsEntry
+#	define DMibKeepsEntries
+#	define DMibActorEntryKey(d_Member)
+#	define DMibEndsArgument
+#	define DMibMovesFromArgument
+#	define DMibConstructsInPlace
 #endif
 
 // MAL-250 validation only: the annotations of that work switched off, to compare its build with the one before it.
