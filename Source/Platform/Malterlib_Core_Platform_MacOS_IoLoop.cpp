@@ -75,6 +75,26 @@ umint CIoLoop_KQueue::fp_Iterate(bool _bBlock, fp64 _Timeout)
 
 		static_cast<CKQueueRegistration *>(pRegistration)->m_bAddFailed = false;
 
+		// A Mach port has only its receive side. Port names are unsigned, so they must not sign extend into the identifier
+		if (pRegistration->m_Options.m_bMachPort)
+		{
+			struct kevent CurEvent;
+			fg_MemClear(&CurEvent, sizeof(CurEvent));
+			CurEvent.ident = uintptr_t(uint32(Change.m_Handle));
+			CurEvent.filter = EVFILT_MACHPORT;
+			CurEvent.udata = pRegistration;
+			if (Change.m_bRemove)
+				CurEvent.flags = EV_DELETE;
+			else if (pRegistration->m_Options.m_bLevelReadiness) // While disabled between requests, Darwin also holds back the close
+				CurEvent.flags = EV_ADD | EV_DISPATCH | (fg_IsSet(Mask, EIoLoopEvent::mc_Read) ? EV_ENABLE : EV_DISABLE);
+			else
+				CurEvent.flags = EV_ADD | EV_CLEAR;
+
+			ApplyChanges.f_Insert(CurEvent);
+
+			continue;
+		}
+
 		// Install both filters so ordinary readiness also observes half-close outside the readiness mask.
 		for (auto Direction : {EIoLoopEvent::mc_Read, EIoLoopEvent::mc_Write})
 		{
@@ -152,20 +172,19 @@ umint CIoLoop_KQueue::fp_Iterate(bool _bBlock, fp64 _Timeout)
 	{
 		auto const &Event = pIncomingEvents[iEvent];
 
-		if (Event.ident == mp_ReadWritePipe[0])
+		// A Mach port name can have the same value as the pipe's descriptor
+		if (Event.filter == EVFILT_READ && Event.ident == uintptr_t(mp_ReadWritePipe[0]))
 		{
-			if (Event.filter == EVFILT_READ)
-			{
-				char Buf[16];
+			char Buf[16];
 
-				int ReadRet;
-				do
-				{
-					ReadRet = read(mp_ReadWritePipe[0], Buf, sizeof(Buf));
-				}
-				while (ReadRet > 0)
-					;
+			int ReadRet;
+			do
+			{
+				ReadRet = read(mp_ReadWritePipe[0], Buf, sizeof(Buf));
 			}
+			while (ReadRet > 0)
+				;
+
 			continue;
 		}
 
@@ -189,6 +208,8 @@ umint CIoLoop_KQueue::fp_Iterate(bool _bBlock, fp64 _Timeout)
 			else
 				static_cast<CKQueueRegistration *>(pRegistration)->m_bAddFailed = true;
 		}
+		else if (Event.filter == EVFILT_MACHPORT)
+			Events = (Event.flags & EV_EOF) ? NSys::EIoLoopEvent::mc_ReadClosed : NSys::EIoLoopEvent::mc_Read; // EOF: the receive right went away
 		else if (Event.flags & EV_EOF)
 		{
 			if (Event.filter == EVFILT_WRITE)

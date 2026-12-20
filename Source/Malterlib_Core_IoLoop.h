@@ -127,10 +127,12 @@ namespace NMib::NSys
 		bool m_bLevelReadiness = false;     // Explicitly rearm readiness without requiring a preceding would-block observation.
 		bool m_bSendCompletesOnAck = false; // No kernel send buffer: acceptance reports completion, peer acknowledgement releases buffers.
 		bool m_bWaitableHandle = false;     // Windows synchronization object: report mc_Read once per request when signaled.
+		bool m_bMachPort = false;           // macOS Mach port receive right as the handle. Arrivals can share one mc_Read, so drain the port. Refused elsewhere.
 	};
 
 	// Registration and submission may run on any thread. Callbacks and deregistration continuations run synchronously on the driving thread.
-	// One owner sequences all submissions and receive-stream operations before requesting deregistration.
+	// One owner sequences all submissions and receive-stream operations before requesting deregistration. Registration returns null for a
+	// Mach port on a platform without them.
 	struct ICIoLoop : public ICThreadIoLoop
 	{
 		~ICIoLoop() override;

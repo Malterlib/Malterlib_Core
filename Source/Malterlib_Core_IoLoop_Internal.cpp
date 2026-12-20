@@ -100,6 +100,12 @@ auto CIoLoop_Base::f_Register
 	)
 	-> NSys::CIoLoopRegistration *
 {
+#ifndef DPlatformFamily_macOS
+	// Only kqueue can wait on a Mach port
+	if (_Options.m_bMachPort)
+		return nullptr;
+#endif
+
 	auto *pRegistration = fp_CreateRegistration();
 	mp_nRegistrations.f_FetchAdd(1, NAtomic::gc_MemoryOrder_Relaxed);
 
