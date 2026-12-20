@@ -26,7 +26,7 @@ namespace NMib
 		}
 
 		template <typename tf_CFunction>
-		void *fg_FunctionPtrToVoidPtr(tf_CFunction _Function)
+		DMibDropsAnnotation void *fg_FunctionPtrToVoidPtr(tf_CFunction _Function)
 		{
 			void *pRet = (void * &)_Function;
 			return pRet;

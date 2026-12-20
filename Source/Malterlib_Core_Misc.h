@@ -29,7 +29,7 @@ namespace NMib
 		;
 
 		template <typename tf_CFunction>
-		void *fg_FunctionPtrToVoidPtr(tf_CFunction _Function);
+		DMibDropsAnnotation void *fg_FunctionPtrToVoidPtr(tf_CFunction _Function);
 
 		template <typename tf_CContainer, typename tf_CFunctor>
 		void fg_ForEachAbortable(tf_CContainer &&_Container, DMibRunsGivenFunctionInPlace tf_CFunctor &&_Functor);
