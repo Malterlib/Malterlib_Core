@@ -297,7 +297,7 @@ namespace NMib
 		\************************************************************************************************/
 
 		void *f_ThreadLocalAlloc(NThread::CThreadLocalInterface &_Key, umint &_ThreadLocalLocal);
-		void f_ThreadLocalFree(NThread::CThreadLocalInterface &_Key, void *_pStorageIndex);
+		void f_ThreadLocalFree(NThread::CThreadLocalInterface &_Key, DMibUnlinksEntry void *_pStorageIndex);
 		void f_ThreadLocalFreeThread();
 		void f_ThreadLocalFreeThreadFromNotification();
 		void f_ThreadLocalRestoreThread();
