@@ -727,18 +727,18 @@ namespace NMib
 	}
 
 	template <typename tf_CType>
-	TCEnableIf<!NTraits::cIsVoid<tf_CType> && !NTraits::cIsArray<tf_CType> && !NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(tf_CType &_Type)
+	TCEnableIf<!NTraits::cIsVoid<tf_CType> && !NTraits::cIsArray<tf_CType> && !NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(DMibEndsArgument tf_CType &_Type)
 	{
 		_Type.~tf_CType();
 	}
 
 	template <typename tf_CType>
-	TCEnableIf<NTraits::cIsVoid<tf_CType> || NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(tf_CType &_Type)
+	TCEnableIf<NTraits::cIsVoid<tf_CType> || NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(DMibEndsArgument tf_CType &_Type)
 	{
 	}
 
 	template <typename tf_CType>
-	TCEnableIf<NTraits::cIsArray<tf_CType>, void> fg_CallDestructor(tf_CType &_Type)
+	TCEnableIf<NTraits::cIsArray<tf_CType>, void> fg_CallDestructor(DMibEndsArgument tf_CType &_Type)
 	{
 		aint iElement = NTraits::gc_ArrayExtent<tf_CType> - 1;
 		for (; iElement >= 0; --iElement)

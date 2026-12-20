@@ -730,13 +730,13 @@ namespace NMib
 	inline_small tf_CType fg_LowPart(tf_CType _Data);
 
 	template <typename tf_CType>
-	TCEnableIf<!NTraits::cIsVoid<tf_CType> && !NTraits::cIsArray<tf_CType> && !NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(tf_CType &_Type);
+	TCEnableIf<!NTraits::cIsVoid<tf_CType> && !NTraits::cIsArray<tf_CType> && !NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(DMibEndsArgument tf_CType &_Type);
 
 	template <typename tf_CType>
-	TCEnableIf<NTraits::cIsVoid<tf_CType> || NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(tf_CType &_Type);
+	TCEnableIf<NTraits::cIsVoid<tf_CType> || NTraits::cIsPointer<tf_CType>, void> fg_CallDestructor(DMibEndsArgument tf_CType &_Type);
 
 	template <typename tf_CType>
-	TCEnableIf<NTraits::cIsArray<tf_CType>, void> fg_CallDestructor(tf_CType &_Type);
+	TCEnableIf<NTraits::cIsArray<tf_CType>, void> fg_CallDestructor(DMibEndsArgument tf_CType &_Type);
 
 	struct CSort_Default
 	{
