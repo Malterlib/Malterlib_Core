@@ -12,7 +12,8 @@ namespace NMib
 	}
 
 	template <typename t_CSubSystem, ESubSystemDestruction t_DestructionOrder>
-	inline_never t_CSubSystem *TCSubSystem<t_CSubSystem, t_DestructionOrder>::fp_Create(NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct)
+	inline_never auto TCSubSystem<t_CSubSystem, t_DestructionOrder>::fp_Create(DMibRunsGivenFunctionInPlace NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct)
+		-> t_CSubSystem *
 	{
 		DMibLock(mp_Lock);
 		if (mp_bWasCreated.f_Load(NAtomic::gc_MemoryOrder_Acquire))

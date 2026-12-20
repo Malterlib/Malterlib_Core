@@ -25,7 +25,7 @@ namespace NMib
 		mark_nodebug void f_Construct(DMibRunsGivenFunctionInPlace NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct);
 
 	private:
-		inline_never t_CSubSystem *fp_Create(NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct);
+		inline_never t_CSubSystem *fp_Create(DMibRunsGivenFunctionInPlace NFunction::TCFunctionNoAlloc<t_CSubSystem *(void *_pMemory)> const &_fConstruct);
 
 		alignas(t_CSubSystem) uint8 mp_ObjectSpace[sizeof(t_CSubSystem)];
 		NThread::CLowLevelLockAggregate mp_Lock;
