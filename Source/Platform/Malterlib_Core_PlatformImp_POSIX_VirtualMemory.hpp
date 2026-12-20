@@ -65,7 +65,7 @@ void *fg_AllocVirtualMemory(umint &_Size, ENumaNode _NumaNode, umint _Alignment,
 		}
 	;
 
-	auto fSetUncommited = [&](void *_pMemory)
+	auto fSetUncommited = [&](DMibReturnsPart() void *_pMemory)
 		{
 #ifdef DPlatformFamily_macOS
 #	ifdef DMibMacOS_UseMadvise
