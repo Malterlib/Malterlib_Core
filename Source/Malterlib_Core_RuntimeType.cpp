@@ -113,7 +113,7 @@ namespace NMib
 		}
 	}
 
-	void CRunTimeObjectInfo::f_Construct(ch8 const *_pName, ch8 const *_pParent, bool _bIsStatic)
+	void CRunTimeObjectInfo::f_Construct(DMibKeepsArgument ch8 const *_pName, ch8 const *_pParent, bool _bIsStatic)
 	{
 		// NSys::fg_DebugOutput((NStr::CFStr256::CFormat("Constructing 0x{nfh,sj16,sf0} {} parent {}" DMibNewLine) << (umint)this << _pName << _pParent).f_GetStr());
 

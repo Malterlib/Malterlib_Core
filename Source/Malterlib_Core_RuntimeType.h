@@ -31,7 +31,7 @@ namespace NMib
 		static CRunTimeObjectInfo *fs_GetObject(ch8 const *_pName, umint _NameLen);
 
 		void f_ForEachLeafChild(NFunction::TCFunction<void (CRunTimeObjectInfo const &_RuntimeObjectInfo)> const &_fOnChild) const;
-		void f_Construct(ch8 const *_pName, ch8 const *_pParent, bool _bIsStatic = true);
+		void f_Construct(DMibKeepsArgument ch8 const *_pName, ch8 const *_pParent, bool _bIsStatic = true);
 		void f_Destruct();
 
 		virtual void *f_CreateObject() const = 0;
@@ -59,7 +59,7 @@ namespace NMib
 	template <typename t_CObject, typename t_CCastClass = void>
 	struct TCRuntimeClassNamed : public CRunTimeObjectInfo
 	{
-		TCRuntimeClassNamed(ch8 const *_pName, ch8 const *_pParent);
+		TCRuntimeClassNamed(DMibKeepsArgument ch8 const *_pName, ch8 const *_pParent);
 
 		virtual void *f_CreateObject() const;
 	};

@@ -11,7 +11,7 @@ namespace NMib
 	}
 
 	template <typename t_CObject, typename t_CCastClass>
-	TCRuntimeClassNamed<t_CObject, t_CCastClass>::TCRuntimeClassNamed(ch8 const *_pName, ch8 const *_pParent)
+	TCRuntimeClassNamed<t_CObject, t_CCastClass>::TCRuntimeClassNamed(DMibKeepsArgument ch8 const *_pName, ch8 const *_pParent)
 	{
 		f_Construct(_pName, _pParent);
 	}
