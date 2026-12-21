@@ -891,7 +891,7 @@ namespace NMib
 		TCAutoClear(TCAutoClear const &_Other) = default;
 		TCAutoClear(TCAutoClear &&_Other) = default;
 
-		TCAutoClear(t_CType const &_Value);
+		TCAutoClear(DMibKeepsArgument t_CType const &_Value);
 
 		operator t_CType & ();
 
@@ -904,7 +904,7 @@ namespace NMib
 		TCAutoClear &operator = (TCAutoClear const &_Other) = default;
 		TCAutoClear &operator = (TCAutoClear &&_Other) = default;
 
-		TCAutoClear &operator = (t_CType const &_Other);
+		TCAutoClear &operator = (DMibKeepsArgument t_CType const &_Other);
 
 		template <typename tf_CFormatter>
 		int f_GetStringFormatType(tf_CFormatter &_Formatter);
