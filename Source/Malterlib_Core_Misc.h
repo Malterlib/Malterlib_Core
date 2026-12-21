@@ -126,7 +126,7 @@ namespace NMib
 			DMibListLinkD_List(CClassContainer, m_Link) m_List;
 		};
 
-		CClassContainerList *fg_GetClassContainerListArgList(CClassContainerList &_List, CMibArgList &_Args);
+		CClassContainerList *fg_GetClassContainerListArgList(DMibReturnsPart() CClassContainerList &_List, CMibArgList &_Args);
 		CClassContainerList *fg_GetClassContainerList(CClassContainerList *_pList, ...);
 
 		// Marsaglias xorshf generator, period 2^96-1

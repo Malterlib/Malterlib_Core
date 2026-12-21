@@ -210,7 +210,7 @@ namespace NMib
 		{
 		}
 
-		CClassContainerList *fg_GetClassContainerListArgList(CClassContainerList &_List, CMibArgList &_Args)
+		CClassContainerList *fg_GetClassContainerListArgList(DMibReturnsPart() CClassContainerList &_List, CMibArgList &_Args)
 		{
 			void *pCurrent = DMibPArgListNextArg(_Args, void *);
 
