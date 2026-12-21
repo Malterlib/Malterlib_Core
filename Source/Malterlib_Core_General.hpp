@@ -707,7 +707,7 @@ namespace NMib
 	}
 
 	template <typename tf_CToAlign>
-	inline_small tf_CToAlign fg_AlignDown(tf_CToAlign _Mem, umint _Alignment)
+	DMibUnverified inline_small tf_CToAlign fg_AlignDown(DMibForwardsArgument tf_CToAlign _Mem, umint _Alignment)
 	{
 		using CIntegerType = NTraits::TCUnsigned<NTraits::TCIntFromSizeLarger<sizeof(tf_CToAlign)>>;
 		DMibFastCheck(_Alignment > 0 || ((CIntegerType)_Mem) == 0);

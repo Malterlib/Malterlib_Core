@@ -709,7 +709,7 @@ namespace NMib
 	inline_small tf_CToAlign fg_AlignUp(tf_CToAlign _Mem, umint _Alignment);
 
 	template <typename tf_CToAlign>
-	inline_small tf_CToAlign fg_AlignDown(tf_CToAlign _Mem, umint _Alignment);
+	DMibUnverified inline_small tf_CToAlign fg_AlignDown(DMibForwardsArgument tf_CToAlign _Mem, umint _Alignment);
 
 	template <typename t_CToAlign, t_CToAlign t_Value, t_CToAlign t_Align>
 	struct TCAlignUp

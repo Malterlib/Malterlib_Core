@@ -117,6 +117,9 @@
 //   awaitable: the result designates what the argument designates.
 // DMibReleasesOwned: a member function of an owner that gives up what it owns without destroying it, like f_Detach: what the owner
 //   owned no longer ends with it.
+// DMibWaitsForCompletion: a member function of a result (a future, a bound actor call) that returns only after its object has
+//   completed, like f_CallSync without a timeout: a closure given to a DMibRunsGivenFunctionBeforeCompletion parameter of the call
+//   that made the result has run to completion when such a member is called on the result in the same full expression.
 // DMibRunsGivenFunctionToCompletion: a parameter that the function calls and, when the call gives a future or is a coroutine, waits
 //   for to finish before it returns, like a test framework running an asynchronous category: a coroutine closure given to it
 //   does not outlive the call.
@@ -197,6 +200,7 @@
 #	define DMibUnlinksEntry [[clang::annotate("malterlib-unlinks-entry")]]
 #	define DMibForwardsArgument [[clang::annotate("malterlib-forwards-argument")]]
 #	define DMibReleasesOwned [[clang::annotate("malterlib-releases-owned")]]
+#	define DMibWaitsForCompletion [[clang::annotate("malterlib-waits-for-completion")]]
 #	define DMibRunsGivenFunctionToCompletion [[clang::annotate("malterlib-runs-given-function-to-completion")]]
 #	define DMibFreshStorage [[clang::annotate("malterlib-fresh-storage")]]
 #	define DMibAdvancesWithin [[clang::annotate("malterlib-advances-within")]]
@@ -256,6 +260,7 @@
 #	define DMibUnlinksEntry
 #	define DMibForwardsArgument
 #	define DMibReleasesOwned
+#	define DMibWaitsForCompletion
 #	define DMibRunsGivenFunctionToCompletion
 #	define DMibFreshStorage
 #	define DMibAdvancesWithin
