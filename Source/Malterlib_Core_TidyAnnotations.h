@@ -44,6 +44,8 @@
 //   object itself.
 // DMibKeepsCopyOfArgument: a reference parameter of which the function keeps a copy, not the object it is given: what the copy refers to
 //   is kept.
+// DMibResultHoldsCopyOfArgument: a parameter of which the function's result holds a copy, not the object it is given, like a handle made
+//   from parameters: what the copy refers to is held by the result.
 // DMibKeepsEntriesIf(Condition): as DMibKeepsEntries where the constant condition is true, and as if nothing were declared where it is not,
 //   for a member function with an explicit object that takes the entries out of an object given as an rvalue.
 // DMibSetByOwnClass: a pointer or reference member that only points where the constructors and member functions of its class point
@@ -185,6 +187,7 @@
 #	define DMibKeepsArgumentIf(...) [[clang::annotate("malterlib-keeps-argument-if", bool(__VA_ARGS__))]]
 #	define DMibKeepsArgumentItselfIf(...) [[clang::annotate("malterlib-keeps-argument-itself-if", bool(__VA_ARGS__))]]
 #	define DMibKeepsCopyOfArgument [[clang::annotate("malterlib-keeps-copy-of-argument")]]
+#	define DMibResultHoldsCopyOfArgument [[clang::annotate("malterlib-result-holds-copy-of-argument")]]
 #	define DMibSetByOwnClass [[clang::annotate("malterlib-set-by-own-class")]]
 #	define DMibSetInConstructor [[clang::annotate("malterlib-set-in-constructor")]]
 #	define DMibStaticStorage [[clang::annotate("malterlib-static-storage")]]
@@ -251,6 +254,7 @@
 #	define DMibKeepsArgumentIf(...)
 #	define DMibKeepsArgumentItselfIf(...)
 #	define DMibKeepsCopyOfArgument
+#	define DMibResultHoldsCopyOfArgument
 #	define DMibSetByOwnClass
 #	define DMibSetInConstructor
 #	define DMibStaticStorage
