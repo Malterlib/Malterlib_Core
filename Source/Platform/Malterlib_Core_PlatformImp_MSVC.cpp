@@ -814,6 +814,12 @@ bool NSys::fg_ConsoleInputIsTerminal()
 	return GetConsoleMode(pConsole, &Mode) != 0;
 }
 
+// Windows has no utmpx login record. Callers can still detect OpenSSH through the environment.
+bool NSys::fg_ConsoleTerminalLoginIsRemote()
+{
+	return false;
+}
+
 bool NSys::fg_ConsoleErrorOutputValid()
 {
 	HANDLE pConsole = GetStdHandle(STD_ERROR_HANDLE);
