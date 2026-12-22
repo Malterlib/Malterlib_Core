@@ -41,7 +41,7 @@ namespace NMib
 
 	template <typename t_CType>
 	template <typename tf_CNewValue>
-	inline_always TCScopedValue<t_CType>::TCScopedValue(t_CType &o_Value, DMibKeepsArgument tf_CNewValue &&_NewValue)
+	inline_always TCScopedValue<t_CType>::TCScopedValue(DMibKeepsArgument t_CType &o_Value, DMibKeepsArgument DMibKeepsCopyOfArgument tf_CNewValue &&_NewValue)
 		: mp_Value(o_Value)
 		, mp_PreviousValue(fg_Move(o_Value))
 	{

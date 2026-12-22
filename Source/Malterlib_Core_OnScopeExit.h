@@ -64,13 +64,14 @@ namespace NMib
 	//   TCScopedValue SetCurrent(o_pCurrent, &Local);
 	//   ... Code that reads o_pCurrent
 	// } // o_pCurrent is the previous value again here
-	// The object keeps the new value while it lives, so a view of a local given as the new value is judged by the
-	// object's scope. The previous value is moved out before the new one is assigned, so the new value can't be made of it.
+	// The object keeps a copy of the new value while it lives, so a view of a local in the new value is judged by the
+	// object's scope. The copy is made into the target, which the object refers to until it puts the previous value back.
+	// The previous value is moved out before the new one is assigned, so the new value can't be made of it.
 	template <typename t_CType>
 	struct [[nodiscard]] TCScopedValue
 	{
 		template <typename tf_CNewValue>
-		inline_always TCScopedValue(t_CType &o_Value, DMibKeepsArgument tf_CNewValue &&_NewValue);
+		inline_always TCScopedValue(DMibKeepsArgument t_CType &o_Value, DMibKeepsArgument DMibKeepsCopyOfArgument tf_CNewValue &&_NewValue);
 		inline_always ~TCScopedValue();
 
 		TCScopedValue(TCScopedValue const &_Other) = delete;
