@@ -39,6 +39,9 @@
 //   result of that call is done. The parameters of a closure given to it are initialized from those arguments.
 // DMibKeepsArgument: a parameter whose pointer, reference or view the function keeps after it returns. The object a constructor
 //   makes keeps it, and uses it where the object is used or destroyed.
+// DMibKeepsArgumentIf(Condition), DMibKeepsArgumentItselfIf(Condition): as DMibKeepsArgument where the constant condition is true, for
+//   a template whose keep depends on its arguments: the first keeps what a copy of the argument can refer to, the second the argument
+//   object itself.
 // DMibSetByOwnClass: a pointer or reference member that only points where the constructors and member functions of its class point
 //   it. Without it, what such a member points to can't be told.
 // DMibSetInConstructor: a member that only the constructors and the destructor of its class change, like a const member. A coroutine
@@ -111,6 +114,10 @@
 //   through any members, pointers and links, and valid while it is, but not a part of it: an intrusive collection's lookups.
 // DMibOwnsLinked: a by-value intrusive collection member whose linked objects belong to the object that holds it: what its
 //   DMibReturnsReachable accessors give, and what is linked into it, is a part of that object.
+// DMibSharedPart: a pointer member whose pointee the class keeps alive by a reference count that its copies share, like a string's
+//   shared block: a copy of the object takes a share.
+// DMibEntryView: a class whose objects designate an entry of a collection and remove nothing, like the result of a map's insert or
+//   find: the entry can outlive the object.
 // DMibUnlinksEntry: the entry parameter of an intrusive collection's linking member: linking the entry into this collection unlinks
 //   it from wherever its link had it, and an owner declared DMibOwnsLinked gains it as a part.
 // DMibForwardsArgument: a parameter that the function gives back as it is, a forward, like a promise's await_transform its
@@ -171,6 +178,8 @@
 #	define DMibNamedAsMemberFunction [[clang::annotate("malterlib-named-as-member-function")]]
 #	define DMibRunsGivenFunction [[clang::annotate("malterlib-runs-given-function")]]
 #	define DMibKeepsArgument [[clang::annotate("malterlib-keeps-argument")]]
+#	define DMibKeepsArgumentIf(...) [[clang::annotate("malterlib-keeps-argument-if", bool(__VA_ARGS__))]]
+#	define DMibKeepsArgumentItselfIf(...) [[clang::annotate("malterlib-keeps-argument-itself-if", bool(__VA_ARGS__))]]
 #	define DMibSetByOwnClass [[clang::annotate("malterlib-set-by-own-class")]]
 #	define DMibSetInConstructor [[clang::annotate("malterlib-set-in-constructor")]]
 #	define DMibStaticStorage [[clang::annotate("malterlib-static-storage")]]
@@ -194,6 +203,7 @@
 #	define DMibUncheckedAddress [[clang::annotate("malterlib-unchecked-address")]]
 #	define DMibUnverified [[clang::annotate("malterlib-unverified")]]
 #	define DMibOwnedPart [[clang::annotate("malterlib-owned-part")]]
+#	define DMibSharedPart [[clang::annotate("malterlib-shared-part")]]
 #	define DMibReplacesHeldValue [[clang::annotate("malterlib-replaces-held-value")]]
 #	define DMibReturnsReachable() [[clang::annotate("malterlib-returns-reachable")]]
 #	define DMibOwnsLinked [[clang::annotate("malterlib-owns-linked")]]
@@ -207,6 +217,7 @@
 #	define DMibDropsAnnotation [[clang::annotate("malterlib-drops-annotation")]]
 #	define DMibEntryContainer(d_Parameter) [[clang::annotate("malterlib-entry-container", #d_Parameter)]]
 #	define DMibEntryIterator [[clang::annotate("malterlib-entry-iterator")]]
+#	define DMibEntryView [[clang::annotate("malterlib-entry-view")]]
 #	define DMibRemovesEntries [[clang::annotate("malterlib-removes-entries")]]
 #	define DMibGivesEntry [[clang::annotate("malterlib-gives-entry")]]
 #	define DMibGivesEntryKey [[clang::annotate("malterlib-gives-entry-key")]]
@@ -231,6 +242,8 @@
 #	define DMibNamedAsMemberFunction
 #	define DMibRunsGivenFunction
 #	define DMibKeepsArgument
+#	define DMibKeepsArgumentIf(...)
+#	define DMibKeepsArgumentItselfIf(...)
 #	define DMibSetByOwnClass
 #	define DMibSetInConstructor
 #	define DMibStaticStorage
@@ -254,6 +267,7 @@
 #	define DMibUncheckedAddress
 #	define DMibUnverified
 #	define DMibOwnedPart
+#	define DMibSharedPart
 #	define DMibReplacesHeldValue
 #	define DMibReturnsReachable()
 #	define DMibOwnsLinked
@@ -267,6 +281,7 @@
 #	define DMibDropsAnnotation
 #	define DMibEntryContainer(d_Parameter)
 #	define DMibEntryIterator
+#	define DMibEntryView
 #	define DMibRemovesEntries
 #	define DMibGivesEntry
 #	define DMibGivesEntryKey
