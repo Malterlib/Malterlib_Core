@@ -133,8 +133,8 @@ namespace NMib
 			)
 		;
 		DMibFreshStorage void *fg_Mem_VirtualAlloc(umint &_Size, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default, umint _Alignment = 0);
-		void *fg_Mem_VirtualRealloc(void *_pMem, umint &_Size, umint _OldSize, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default);
-		void *fg_Mem_VirtualResize(void *_pMem, umint &_Size, umint _OldSize, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default);
+		DMibFreshStorage void *fg_Mem_VirtualRealloc(void *_pMem, umint &_Size, umint _OldSize, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default);
+		DMibFreshStorage void *fg_Mem_VirtualResize(void *_pMem, umint &_Size, umint _OldSize, EAllocationFlag _AllocFlags, ENumaNode _NumaNode = ENumaNode_Default);
 		umint fg_Mem_VirtualGranularityAlloc(bool _bLargePages);
 		umint fg_Mem_VirtualGranularityCommit(bool _bLargePages);
 		umint fg_Mem_VirtualGranularityProtect(bool _bLargePages);
