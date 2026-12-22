@@ -927,18 +927,18 @@ int fg_OpenHelperBSDFile(tf_CStr const &_FileName, NMib::NFile::EFileOpen _OpenF
 			{
 				if (FlockErr == EWOULDBLOCK)
 				{
-					DMibErrorFile
+					DMibErrorFileLocked
 						(
 							NMib::NPlatform::fg_FormatErrno<tf_CFileStr>
 							(
-								typename tf_CFileStr::CFormat("flock('{}', {nfh}) when opening file. The file is probably locked by another program") << FileName << LockFlags
-								, errno
+								typename tf_CFileStr::CFormat("flock('{}', {nfh}) because a conflicting lock is held") << FileName << LockFlags
+								, FlockErr
 							)
 						)
 					;
 				}
 				else
-					DMibErrorFile(NMib::NPlatform::fg_FormatErrno<tf_CFileStr>(typename tf_CFileStr::CFormat("flock('{}', {nfh}) when opening file") << FileName << LockFlags, errno));
+					DMibErrorFile(NMib::NPlatform::fg_FormatErrno<tf_CFileStr>(typename tf_CFileStr::CFormat("flock('{}', {nfh}) during open") << FileName << LockFlags, FlockErr));
 			}
 			else
 				return -1;
@@ -1482,36 +1482,52 @@ NMib::NFile::EFileAttrib NSys::NFile::fg_GetAttributesOnLink(NMib::NStr::CStr co
 	return Attribs;
 }
 
+// Request an access check with effective credentials. Opening a FIFO here could block. With no rights requested, check
+// existence only. An open can still fail, for example when writing to an append-only file without O_APPEND.
+// On Linux, glibc before 2.33 or kernels before 5.8 can require emulation of AT_EACCESS. The result can then
+// reflect real IDs or mode bits alone and miss ACLs or a read-only mount.
+// Throw when an error such as a symbolic link loop prevents the check from determining access.
 NMib::NFile::ECheckFileRights NSys::NFile::fg_CheckFileRights(CStr const &_File, NMib::NFile::EFileRight _Rights)
 {
-	if (!NMib::NFile::CFile::fs_FileExists(_File))
-		return NMib::NFile::ECheckFileRights_DoesNotExist;
+	CStr File = fg_ConvertToPOSIXPath(_File);
+	int Mode = 0;
 
-	bool bRead = (_Rights & NMib::NFile::EFileRight_Read) != 0;
-	bool bWrite = (_Rights & NMib::NFile::EFileRight_Write) != 0;
+	if (_Rights & NMib::NFile::EFileRight_Read)
+		Mode |= R_OK;
 
-	uint32 OpenFlags = fg_GetUnixOpenFlags();
-	if (bRead && bWrite)
-		OpenFlags |= O_RDWR;
-	else if (bRead)
-		OpenFlags |= O_RDONLY;
-	else if (bWrite)
-		OpenFlags |= O_WRONLY;
+	if (_Rights & NMib::NFile::EFileRight_Write)
+		Mode |= W_OK;
 
-	int iFile = open(_File, OpenFlags, 0644);
-	if (iFile < 0)
-	{
-		switch (errno)
-		{
-		case EACCES: return NMib::NFile::ECheckFileRights_NoAccess;
-		}
+	if (_Rights & NMib::NFile::EFileRight_Execute)
+		Mode |= X_OK;
 
+	if (!Mode)
+		Mode = F_OK;
+
+	if (faccessat(AT_FDCWD, File.f_GetStr(), Mode, AT_EACCESS) == 0)
 		return NMib::NFile::ECheckFileRights_Access;
+
+	int Error = errno;
+
+	switch (Error)
+	{
+	case EACCES:
+	case EPERM:
+	case EROFS:
+	case ETXTBSY: // The executable is in use.
+		return NMib::NFile::ECheckFileRights_NoAccess;
+
+	// Follow fg_FileExists for missing paths, including overlong names. A directory we cannot search gives
+	// EACCES above, and ENOMEM tells us nothing about the path.
+	case ENOENT:
+	case ENOTDIR:
+	case ENAMETOOLONG:
+	case EINVAL:
+	case ESRCH:
+		return NMib::NFile::ECheckFileRights_DoesNotExist;
 	}
 
-	close(iFile);
-
-	return NMib::NFile::ECheckFileRights_Access;
+	DMibErrorFile(NMib::NPlatform::fg_FormatErrno(CStr::CFormat("faccessat while checking access to '{}'") << _File, Error));
 }
 
 NMib::NFile::CUniqueFileIdentifier NSys::NFile::fg_GetUniqueIdentifier(void *_pFile)

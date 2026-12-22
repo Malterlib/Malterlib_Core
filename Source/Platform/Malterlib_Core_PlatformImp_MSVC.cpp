@@ -28,6 +28,7 @@
 #include <Mib/Core/PlatformSpecific/Windows>
 #include <Mib/Process/ProcessLaunch>
 #include <TlHelp32.h>
+#include <AclAPI.h>
 #include <malloc.h>
 
 using namespace NMib;
@@ -4253,46 +4254,126 @@ ECheckFileRights NSys::NFile::fg_CheckFileRights(CStr const &_File, NMib::NFile:
 	CWStr Path;
 	Path = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal<CWStr, CWStr>(_File);
 
-	bool bRet = false;
-	DWORD Length = 0;
-	if (!::GetFileSecurity(Path, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, NULL, NULL, &Length) && ERROR_INSUFFICIENT_BUFFER == ::GetLastError())
+	// AccessCheck ignores the read-only attribute and volume flag. Check both when available. The read-only
+	// attribute on a directory does not prevent file creation.
+	if (_Rights & EFileRight_Write)
 	{
-		PSECURITY_DESCRIPTOR pSecurityDescriptor = static_cast<PSECURITY_DESCRIPTOR>(::malloc(Length));
-		if (pSecurityDescriptor && ::GetFileSecurity(Path, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, pSecurityDescriptor, Length, &Length))
+		uint32 Attribs = GetFileAttributesW(Path);
+
+		if (Attribs != INVALID_FILE_ATTRIBUTES)
 		{
-			HANDLE pToken = NULL;
-			if (::OpenProcessToken(::GetCurrentProcess(), TOKEN_IMPERSONATE | TOKEN_QUERY | TOKEN_DUPLICATE | STANDARD_RIGHTS_READ, &pToken))
+			// CreateFileW follows native symbolic links and junctions. For an emulated link it opens the file
+			// containing the target path. Discard a reparse point's own attributes if the target lookup fails.
+			bool bReparsePoint = (Attribs & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+			DWORD VolumeFlags = 0;
+
+			HANDLE pFile = CreateFileW(Path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+
+			if (pFile != INVALID_HANDLE_VALUE)
 			{
-				HANDLE pImpersonatedToken = NULL;
-				if (::DuplicateToken(pToken, SecurityImpersonation, &pImpersonatedToken))
-				{
-					GENERIC_MAPPING Mapping = {0xFFFFFFFF};
-					PRIVILEGE_SET Privileges = {0};
-					DWORD GrantedAccess = 0, PrivilegesLength = sizeof(Privileges);
-					BOOL bResult = FALSE;
+				BY_HANDLE_FILE_INFORMATION Information;
 
-					Mapping.GenericRead = FILE_GENERIC_READ;
-					Mapping.GenericWrite = FILE_GENERIC_WRITE;
-					Mapping.GenericExecute = FILE_GENERIC_EXECUTE;
-					Mapping.GenericAll = FILE_ALL_ACCESS;
+				if (GetFileInformationByHandle(pFile, &Information))
+					Attribs = Information.dwFileAttributes;
+				else if (bReparsePoint)
+					Attribs = INVALID_FILE_ATTRIBUTES;
 
-					::MapGenericMask(&GenericRights, &Mapping);
-					if (::AccessCheck(pSecurityDescriptor, pImpersonatedToken, GenericRights, &Mapping, &Privileges, &PrivilegesLength, &GrantedAccess, &bResult))
-						bRet = (bResult == TRUE);
+				if (!GetVolumeInformationByHandleW(pFile, nullptr, 0, nullptr, nullptr, &VolumeFlags, nullptr, 0))
+					VolumeFlags = 0;
 
-					::CloseHandle(pImpersonatedToken);
-				}
-				::CloseHandle(pToken);
+				CloseHandle(pFile);
 			}
-			::free(pSecurityDescriptor);
+			else if (bReparsePoint)
+				Attribs = INVALID_FILE_ATTRIBUTES;
+
+			if (Attribs != INVALID_FILE_ATTRIBUTES && (Attribs & FILE_ATTRIBUTE_READONLY) && !(Attribs & FILE_ATTRIBUTE_DIRECTORY))
+				return ECheckFileRights_NoAccess;
+
+			if (VolumeFlags & FILE_READ_ONLY_VOLUME)
+				return ECheckFileRights_NoAccess;
 		}
 	}
-	else
+
+	// GetFileSecurity can return a native symbolic link's own descriptor. Use a handle to query the target.
+	// An existence check needs no descriptor, but even a zero-access open can fail.
+	HANDLE pSecurityFile = CreateFileW
+		(
+			Path
+			, GenericRights ? READ_CONTROL : 0
+			, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+			, nullptr
+			, OPEN_EXISTING
+			, FILE_FLAG_BACKUP_SEMANTICS
+			, nullptr
+		)
+	;
+	if (pSecurityFile == INVALID_HANDLE_VALUE)
 	{
 		DWORD LastError = ::GetLastError();
 		if (LastError == ERROR_FILE_NOT_FOUND || LastError == ERROR_PATH_NOT_FOUND)
 			return ECheckFileRights_DoesNotExist;
+
+		return ECheckFileRights_NoAccess;
 	}
+
+	// AccessCheck rejects an empty access mask.
+	if (!GenericRights)
+	{
+		::CloseHandle(pSecurityFile);
+
+		return ECheckFileRights_Access;
+	}
+
+	PSECURITY_DESCRIPTOR pSecurityDescriptor = nullptr;
+	DWORD SecurityResult = ::GetSecurityInfo
+		(
+			pSecurityFile
+			, SE_FILE_OBJECT
+			, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION
+			, nullptr
+			, nullptr
+			, nullptr
+			, nullptr
+			, &pSecurityDescriptor
+		)
+	;
+	::CloseHandle(pSecurityFile);
+
+	if (SecurityResult != ERROR_SUCCESS)
+		return ECheckFileRights_NoAccess;
+
+	auto FreeSecurityDescriptor = g_OnScopeExit / [&]
+		{
+			::LocalFree(pSecurityDescriptor);
+		}
+	;
+
+	bool bRet = false;
+	HANDLE pToken = NULL;
+	if (::OpenProcessToken(::GetCurrentProcess(), TOKEN_IMPERSONATE | TOKEN_QUERY | TOKEN_DUPLICATE | STANDARD_RIGHTS_READ, &pToken))
+	{
+		HANDLE pImpersonatedToken = NULL;
+		if (::DuplicateToken(pToken, SecurityImpersonation, &pImpersonatedToken))
+		{
+			GENERIC_MAPPING Mapping = {0xFFFFFFFF};
+			PRIVILEGE_SET Privileges = {0};
+			DWORD GrantedAccess = 0, PrivilegesLength = sizeof(Privileges);
+			BOOL bResult = FALSE;
+
+			Mapping.GenericRead = FILE_GENERIC_READ;
+			Mapping.GenericWrite = FILE_GENERIC_WRITE;
+			Mapping.GenericExecute = FILE_GENERIC_EXECUTE;
+			Mapping.GenericAll = FILE_ALL_ACCESS;
+
+			::MapGenericMask(&GenericRights, &Mapping);
+			if (::AccessCheck(pSecurityDescriptor, pImpersonatedToken, GenericRights, &Mapping, &Privileges, &PrivilegesLength, &GrantedAccess, &bResult))
+				bRet = (bResult == TRUE);
+
+			::CloseHandle(pImpersonatedToken);
+		}
+		::CloseHandle(pToken);
+	}
+
 	return bRet ? ECheckFileRights_Access : ECheckFileRights_NoAccess;
 }
 
@@ -4427,20 +4508,26 @@ void *fg_OpenHelper(tf_CStr const &_FileName, NMib::NFile::EFileOpen _OpenFlags,
 
 	if (pFile == INVALID_HANDLE_VALUE)
 	{
-		DMibErrorFile
+		DWORD Error = GetLastError();
+
+		tf_CErrorStr Message =
 			(
-				(
-					typename tf_CErrorStr::CFormat("Windows returned an error from CreateFile({}, 0x{nfh,sf0,sj8}, 0x{nfh,sf0,sj8}, {}, 0x{nfh,sf0,sj8}): {}")
-					<< FileName
-					<< OpenFlags
-					<< ShareFlags
-					<< CreateDisposition
-					<< FlagsAndAttribs
-					<< NMib::NPlatform::fg_Win32_GetLastErrorStr()
-				)
-				.f_GetStr()
+				typename tf_CErrorStr::CFormat("CreateFileW failed for '{}' (access 0x{nfh,sf0,sj8}, share 0x{nfh,sf0,sj8}, disposition {}, flags 0x{nfh,sf0,sj8}). {}")
+				<< FileName
+				<< OpenFlags
+				<< ShareFlags
+				<< CreateDisposition
+				<< FlagsAndAttribs
+				<< NMib::NPlatform::fg_Win32_GetLastErrorStr(Error)
 			)
+			.f_GetStr()
 		;
+
+		// CLockFile retries both sharing and lock violations.
+		if (Error == ERROR_SHARING_VIOLATION || Error == ERROR_LOCK_VIOLATION)
+			DMibErrorFileLocked(Message);
+
+		DMibErrorFile(Message);
 	}
 
 	auto CloseFile = g_OnScopeExit / [&]
