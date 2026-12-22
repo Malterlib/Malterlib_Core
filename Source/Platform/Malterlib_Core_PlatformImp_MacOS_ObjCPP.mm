@@ -77,7 +77,7 @@ namespace NMib
 			if (!pString)
 				return false;
 
-			o_Text = CStr([pString UTF8String]);
+			o_Text = NPlatform::fg_MacOS_GetString(pString);
 
 			return true;
 		}

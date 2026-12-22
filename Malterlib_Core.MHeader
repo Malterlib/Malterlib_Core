@@ -374,6 +374,16 @@ Property
 		{
 			Compile.Disabled true
 		}
+		%File "Test/*.mm"
+		{
+			Compile
+			{
+				Disabled true
+				{
+					!PlatformFamily "macOS"
+				}
+			}
+		}
 	}
 	%Dependency "Dll_Test_Malterlib_Helper_Core"
 	{
