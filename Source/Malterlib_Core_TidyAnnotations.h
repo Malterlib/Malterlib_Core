@@ -167,6 +167,8 @@
 // DMibEndsArgument: the function ends what the argument designates (a destructor call, a delete). Its body isn't judged for that;
 //   each call is, as an end of what it is given.
 // DMibMovesFromArgument: the function moves from what the argument designates. Judged at each call alike.
+// DMibRawStorage: a member that is an array of bytes or a pointer to bytes, or a pointer parameter: the storage holds no object until one is
+//   constructed in it, so making one there is a first construction. A function that returns a part of it hands that on.
 // DMibConstructsInPlace: the function makes an object in the storage the argument designates, which replaces what was there.
 //   Judged at each call alike.
 
@@ -237,6 +239,7 @@
 #	define DMibEndsArgument [[clang::annotate("malterlib-ends-argument")]]
 #	define DMibMovesFromArgument [[clang::annotate("malterlib-moves-from-argument")]]
 #	define DMibConstructsInPlace [[clang::annotate("malterlib-constructs-in-place")]]
+#	define DMibRawStorage [[clang::annotate("malterlib-raw-storage")]]
 #else
 #	define DMibActorEntries(...)
 #	define DMibActorEntriesOf(d_Member)
@@ -304,6 +307,7 @@
 #	define DMibEndsArgument
 #	define DMibMovesFromArgument
 #	define DMibConstructsInPlace
+#	define DMibRawStorage
 #endif
 
 // MAL-250 validation only: the annotations of that work switched off, to compare its build with the one before it.
