@@ -42,6 +42,8 @@
 // DMibKeepsArgumentIf(Condition), DMibKeepsArgumentItselfIf(Condition): as DMibKeepsArgument where the constant condition is true, for
 //   a template whose keep depends on its arguments: the first keeps what a copy of the argument can refer to, the second the argument
 //   object itself.
+// DMibKeepsCopyOfArgument: a reference parameter of which the function keeps a copy, not the object it is given: what the copy refers to
+//   is kept.
 // DMibSetByOwnClass: a pointer or reference member that only points where the constructors and member functions of its class point
 //   it. Without it, what such a member points to can't be told.
 // DMibSetInConstructor: a member that only the constructors and the destructor of its class change, like a const member. A coroutine
@@ -180,6 +182,7 @@
 #	define DMibKeepsArgument [[clang::annotate("malterlib-keeps-argument")]]
 #	define DMibKeepsArgumentIf(...) [[clang::annotate("malterlib-keeps-argument-if", bool(__VA_ARGS__))]]
 #	define DMibKeepsArgumentItselfIf(...) [[clang::annotate("malterlib-keeps-argument-itself-if", bool(__VA_ARGS__))]]
+#	define DMibKeepsCopyOfArgument [[clang::annotate("malterlib-keeps-copy-of-argument")]]
 #	define DMibSetByOwnClass [[clang::annotate("malterlib-set-by-own-class")]]
 #	define DMibSetInConstructor [[clang::annotate("malterlib-set-in-constructor")]]
 #	define DMibStaticStorage [[clang::annotate("malterlib-static-storage")]]
@@ -244,6 +247,7 @@
 #	define DMibKeepsArgument
 #	define DMibKeepsArgumentIf(...)
 #	define DMibKeepsArgumentItselfIf(...)
+#	define DMibKeepsCopyOfArgument
 #	define DMibSetByOwnClass
 #	define DMibSetInConstructor
 #	define DMibStaticStorage
