@@ -87,7 +87,7 @@ namespace NMib
 	}
 
 	template <typename tf_CType>
-	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType volatile &fg_Volatile(tf_CType &_In) noexcept
+	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType volatile &fg_Volatile(DMibReturnsPart() tf_CType &_In) noexcept
 	{
 		return (tf_CType volatile &)_In;
 	}

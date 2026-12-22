@@ -164,7 +164,7 @@ namespace NMib
 	mark_artificial mark_nodebug constexpr inline_always_debug decltype(auto) fg_CopyOrMove(tf_CType &&_Value);
 
 	template <typename tf_CType>
-	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType volatile &fg_Volatile(tf_CType &_In) noexcept;
+	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType volatile &fg_Volatile(DMibReturnsPart() tf_CType &_In) noexcept;
 
 	template <typename tf_CType>
 	mark_artificial mark_nodebug constexpr inline_always_debug tf_CType const &fg_Const(DMibReturnsPart() tf_CType const &_In) noexcept;
