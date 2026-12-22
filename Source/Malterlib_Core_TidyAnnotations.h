@@ -44,6 +44,8 @@
 //   object itself.
 // DMibKeepsCopyOfArgument: a reference parameter of which the function keeps a copy, not the object it is given: what the copy refers to
 //   is kept.
+// DMibKeepsEntriesIf(Condition): as DMibKeepsEntries where the constant condition is true, and as if nothing were declared where it is not,
+//   for a member function with an explicit object that takes the entries out of an object given as an rvalue.
 // DMibSetByOwnClass: a pointer or reference member that only points where the constructors and member functions of its class point
 //   it. Without it, what such a member points to can't be told.
 // DMibSetInConstructor: a member that only the constructors and the destructor of its class change, like a const member. A coroutine
@@ -227,6 +229,7 @@
 #	define DMibGivesView [[clang::annotate("malterlib-gives-view")]]
 #	define DMibAddsEntry [[clang::annotate("malterlib-adds-entry")]]
 #	define DMibKeepsEntries [[clang::annotate("malterlib-keeps-entries")]]
+#	define DMibKeepsEntriesIf(...) [[clang::annotate("malterlib-keeps-entries-if", bool(__VA_ARGS__))]]
 #	define DMibActorEntryKey(d_Member) [[clang::annotate("malterlib-actor-entry-key", #d_Member)]]
 #	define DMibEndsArgument [[clang::annotate("malterlib-ends-argument")]]
 #	define DMibMovesFromArgument [[clang::annotate("malterlib-moves-from-argument")]]
@@ -292,6 +295,7 @@
 #	define DMibGivesView
 #	define DMibAddsEntry
 #	define DMibKeepsEntries
+#	define DMibKeepsEntriesIf(...)
 #	define DMibActorEntryKey(d_Member)
 #	define DMibEndsArgument
 #	define DMibMovesFromArgument
