@@ -18,7 +18,7 @@ int __cdecl main(int _nArguments, char *_Arguments[], char *_Environment[])
 		Arguments.f_Insert(NStr::CStr(_Arguments[iArgument]));
 
 	for (auto iArgument = 0; iArgument < _nArguments; ++iArgument)
-		ArgumentPointers.f_Insert(Arguments[iArgument].f_GetStrWritable());
+		ArgumentPointers.f_Insert(Arguments[iArgument].f_GetStrUniqueWritable()); // An empty argument would be the shared empty string
 
 	ArgumentPointers.f_Insert((wchar_t *)nullptr);
 
