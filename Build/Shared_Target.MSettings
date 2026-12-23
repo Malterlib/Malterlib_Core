@@ -95,9 +95,15 @@ Target
 {
 	!!PlatformFamily "Windows"
 
-	NasmPath: string? = MalterlibBinariesDirectory
+	// Only the binaries for Windows have nasm. Other hosts find an installed one through PATH
+	NasmPath: string?
+	NasmPath MalterlibBinariesDirectory
 	{
-		!!Target.Language "Native"
+		&
+		{
+			Target.Language "Native"
+			HostPlatformFamily "Windows"
+		}
 	}
 }
 
@@ -1080,12 +1086,21 @@ Property
 
 	MalterlibMSVCVersion: string?
 
+	// Other hosts than Windows use the files that ./mib setup-windows installs
 	VisualStudioRootUnix: string = `@(Builtin.VisualStudioRoot->UnixPath())`
+	VisualStudioRootUnix MalterlibWindowsSetup_Directory
+	{
+		!HostPlatformFamily "Windows"
+	}
 	VisualStudioMSVCRootPath: string = `@(VisualStudioRootUnix)/VC/Tools/MSVC`
 
 	MalterlibMSVCVersion "14.34.31933"
 	{
-		!HostPlatformFamily "Windows"
+		&
+		{
+			!HostPlatformFamily "Windows"
+			VisualStudioMSVCRootPath->DirectoryExists() false
+		}
 	}
 
 	VisualStudioMSVCVersionPaths: [string] = VisualStudioMSVCRootPath->FindDirectoriesIn('*')->Sort()
@@ -1099,6 +1114,14 @@ Property
 
 	// Windows SDK paths for Ninja generator (avoiding vcvarsall.bat dependency)
 	MalterlibWindowsSDKRootPath: string = "C:/Program Files (x86)/Windows Kits/10" // User(Toolset): Windows SDK root path
+	MalterlibWindowsSDKRootPath MalterlibWindowsSetup_Directory / "Windows Kits/10"
+	{
+		&
+		{
+			MalterlibWindowsSDKRootPath undefined
+			!HostPlatformFamily "Windows"
+		}
+	}
 
 	MalterlibWindowsSDKVersionPaths: [string] = (MalterlibWindowsSDKRootPath / "Include")->FindDirectoriesIn('10.*')->Sort()
 
@@ -1219,8 +1242,17 @@ Property
 		}
 	}
 
-	// MASM assembler (ml64.exe/ml.exe from MSVC)
+	// MASM assembler (ml64.exe/ml.exe from MSVC, or llvm-ml64/llvm-ml on other hosts)
 	PlatformToolsetMASM: string?
+	PlatformToolsetMASM MalterlibLLVMHostBinariesDirectory / `bin/@((Architecture == "x86") ? "llvm-ml" : "llvm-ml64")`
+	{
+		&
+		{
+			PlatformToolsetMASM undefined
+			PlatformFamily "Windows"
+			!HostPlatformFamily "Windows"
+		}
+	}
 	PlatformToolsetMASM VisualStudioMSVCRootPath / MalterlibMSVCVersion / `bin/@(MSVCToolChainArchitecture)/ml64@(HostExecutableExtension)`
 	{
 		&
@@ -3945,15 +3977,7 @@ Property
 
 	MToolDirectory: string = Builtin.MToolExe->GetPath()
 
-	MToolPath: string
-	MToolPath `@(MToolDirectory)/MTool.exe`
-	{
-		!!PlatformFamily "Windows"
-	}
-	MToolPath `@(MToolDirectory)/MTool`
-	{
-		!PlatformFamily "Windows"
-	}
+	MToolPath: string = `@(MToolDirectory)/MTool@(HostExecutableExtension)`
 
 	MalterlibToolsRoot: string = "x:/Development/Malterlib/Tools"
 }
@@ -4807,6 +4831,25 @@ Property
 						!!Target.Type "SharedDynamicLibrary"
 					}
 
+					// Other hosts than Windows only find paths with /
+					ResourceIcon: string?
+					ResourceIcon MalterlibExeIcon->MakeRelative(GeneratedDirectory)->WindowsPath()->Replace("\\", "\\\\")
+					{
+						&
+						{
+							!MalterlibExeIcon undefined
+							HostPlatformFamily "Windows"
+						}
+					}
+					ResourceIcon MalterlibExeIcon->MakeRelative(GeneratedDirectory)
+					{
+						&
+						{
+							!MalterlibExeIcon undefined
+							!HostPlatformFamily "Windows"
+						}
+					}
+
 					PrivateBuildString: string = {
 						MalterlibBranch: MalterlibFullBranch
 						, MalterlibGitBranch: (MalterlibGitBranch || "")
@@ -4830,7 +4873,7 @@ Property
 								`#define _APS_NEXT_SYMED_VALUE           101\r\n`\
 								`#endif\r\n`\
 								`#endif\r\n`\
-								`IDI_ICON1 ICON @(`@(MalterlibExeIcon->MakeRelative(GeneratedDirectory)->WindowsPath()->Replace("\\", "\\\\"))`->Escape())\r\n`
+								`IDI_ICON1 ICON @(ResourceIcon->Escape())\r\n`
 					{
 						!MalterlibExeIcon undefined
 					}
@@ -5055,6 +5098,7 @@ Property
 			PlatformType "Windows"
 			Target.Type "Driver"
 			MalterlibDriverSigning true
+			MalterlibWindowsSigningTools true
 			!MalterlibDriverINFFile undefined
 		}
 
@@ -5142,6 +5186,7 @@ Target
 			PlatformType "Windows"
 			Target.Type "Driver"
 			MalterlibDriverSigning true
+			MalterlibWindowsSigningTools true
 			!MalterlibDriverINFFile undefined
 		}
 	}
@@ -5850,6 +5895,23 @@ Property
 		!!MalterlibMainTest true
 	}
 
+	// SignTool, Inf2Cat and MakeCab only run on Windows. On other hosts MTool creates the catalog and the cabinet of a driver, and
+	// nothing is signed.
+	MalterlibWindowsSigningTools: bool = (HostPlatformFamily == "Windows")
+
+	f_MalterlibDriverPackageFile function(string _Extension) string = `@(MalterlibFinalModuleDestinationPath)/@(Target:Target.BaseFileName)@(_Extension)`->Escape()
+
+	MalterlibDriverPackageSymbols: string = ""
+	MalterlibDriverPackageSymbols ` @(Target:Target.SymbolFile->Escape())`
+	{
+		&
+		{
+			!Target:Target.GenerateDebugInformation false
+			!Target:Target.SymbolFile undefined
+			!Target:Target.SymbolFile ""
+		}
+	}
+
 	Win32SignTool: string
 	Win32SignTool `@(MalterlibBuildServerCommandPrefix)MTool BuildServerTool Tool=SignToolWin32`
 	{
@@ -6503,6 +6565,7 @@ Property
 			PlatformType "Windows"
 			Target.Type "Driver"
 			MalterlibDriverSigning true
+			MalterlibWindowsSigningTools true
 			!MalterlibDriverINFFile undefined
 		}
 	}
@@ -7006,6 +7069,7 @@ Target
 		{
 			PlatformType "Windows"
 			TargetIsExecutable true
+			MalterlibWindowsSigningTools true
 			|
 			{
 				MalterlibSigning true
@@ -7031,6 +7095,7 @@ Target
 			PlatformType "Windows"
 			Target.Type "Driver"
 			MalterlibDriverSigning true
+			MalterlibWindowsSigningTools true
 			!MalterlibDriverINFFile undefined
 		}
 	}
@@ -7044,6 +7109,23 @@ Target
 			PlatformType "Windows"
 			Target.Type "Driver"
 			MalterlibDriverSigning true
+			MalterlibWindowsSigningTools true
+			!MalterlibDriverINFFile undefined
+		}
+	}
+
+	PostBuildScript =+	`echo Create Driver Catalog:\r\n`\
+						`cp @(MalterlibDriverINFFile->Escape()) @(f_MalterlibDriverPackageFile(".inf"))\r\n`\
+						`MTool CreateDriverCatalog --output @(f_MalterlibDriverPackageFile(".cat")) --architecture @(Architecture) @(f_MalterlibDriverPackageFile(".inf")) @(MalterlibFinalModuleDestination->Escape())\r\n`\
+						`echo Create Driver CAB:\r\n`\
+						`MTool CreateCabinet --output @(f_MalterlibDriverPackageFile(".cab")) --folder @(Target:Target.BaseFileName->Escape()) @(f_MalterlibDriverPackageFile(".inf")) @(MalterlibFinalModuleDestination->Escape()) @(f_MalterlibDriverPackageFile(".cat"))@(MalterlibDriverPackageSymbols)\r\n`
+	{
+		&
+		{
+			PlatformType "Windows"
+			Target.Type "Driver"
+			MalterlibDriverSigning true
+			MalterlibWindowsSigningTools false
 			!MalterlibDriverINFFile undefined
 		}
 	}

@@ -190,6 +190,7 @@ Import
 		!!PlatformFamily "Linux"
 	}
 
+	// By the platform, not the host, since it is in the hash that other hosts check the caches with
 	CMake_CacheReplaceContents =+ [
 		{Find: "C:/Go/bin/", Replace: ""}
 		, {Find: "C:\\Go\\bin\\", Replace: ""}
@@ -211,7 +212,7 @@ Import
 		, {Find: "c:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\", Replace: ""}
 	]
 	{
-		!!HostPlatformFamily "Windows"
+		!!PlatformFamily "Windows"
 	}
 
 	CMake_CacheReplaceContents =+ [

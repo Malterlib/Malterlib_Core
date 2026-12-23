@@ -757,7 +757,7 @@ Property
 
 			Property
 			{
-				VisualStudioRoot: string = Builtin.VisualStudioRoot->UnixPath()
+				VisualStudioRoot: string = VisualStudioRootUnix
 
 				MSVCRootPath: string
 				MSVCRootPath `@(VisualStudioRoot)/VC/Tools/MSVC`
@@ -772,11 +772,7 @@ Property
 			{
 				%Group "CRT"
 				{
-					&
-					{
-						PlatformFamily "Windows"
-						HostPlatformFamily "Windows"
-					}
+					!!PlatformFamily "Windows"
 
 					Compile.Disabled true
 					Compile

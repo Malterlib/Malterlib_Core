@@ -14,7 +14,8 @@ GeneratorSetting
 	Compile_Type #<Build.inputs> =+ this.Identity
 
 	// Use /C 65001 to tell llvm-rc to read UTF-8 encoded source files
-	Compile_Type #<Rule.command> `@(PlatformToolsetResourceCompiler->Escape()) /C 65001 @(Builtin.Flags) @(Builtin.Input)`
+	// The input follows -- since llvm-rc reads the absolute paths of other hosts than Windows, which start with /, as options
+	Compile_Type #<Rule.command> `@(PlatformToolsetResourceCompiler->Escape()) /C 65001 @(Builtin.Flags) -- @(Builtin.Input)`
 	Compile_Type #<Build.description> `Compiling resource @(this.Identity->GetFile())`
 
 	Compile_ObjectFileName #<Build.outputs> =+ Compile.ObjectFileName

@@ -76,7 +76,7 @@ GeneratorSetting
 	// NASM executable path (use NasmPath if set, otherwise default to 'nasm')
 	NasmExecutable: string = `nasm@(HostExecutableExtension)`
 
-	NasmExecutable Target.NasmPath / `nasm@(HostExecutableExtension)`
+	NasmExecutable (Target.NasmPath / `nasm@(HostExecutableExtension)`)->Escape()
 	{
 		&
 		{
@@ -85,9 +85,19 @@ GeneratorSetting
 		}
 	}
 
+	// Ninja doesn't look for programs in PATH on other hosts than Windows
+	NasmExecutable "/usr/bin/env nasm"
+	{
+		&
+		{
+			GeneratorSetting.NasmExecutable undefined
+			!HostPlatformFamily "Windows"
+		}
+	}
+
 	Compile_Type #<Build.inputs> =+ this.Identity
 
-	Compile_Type #<Rule.command> `@(GeneratorSetting.NasmExecutable->Escape()) -f @(GeneratorSetting.NasmOutputFormat) @(Builtin.Flags) @(Builtin.Input)`
+	Compile_Type #<Rule.command> `@(GeneratorSetting.NasmExecutable) -f @(GeneratorSetting.NasmOutputFormat) @(Builtin.Flags) @(Builtin.Input)`
 	Compile_Type #<Build.description> `Assembling (NASM) @(this.Identity->GetFile())`
 
 	Compile_ObjectFileName #<Build.outputs> =+ Compile.ObjectFileName

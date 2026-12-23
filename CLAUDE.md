@@ -94,7 +94,7 @@ To change the platform to target edit BuildSystem/Default/UserSettings.MSettings
 - **Release (Tests)** - Release build with test support
 
 ### Build Platforms
-- **Windows** - Buildable on Windows host
+- **Windows** - Buildable on Windows host, and native code on macOS and Linux hosts
 - **macOS** - Buildable on macOS host
 - **Linux** - Buildable on macOS host
 
@@ -386,8 +386,10 @@ builds, so a tool can be built in Debug to debug it.
 - The tests of the Tool module build and run a test host tool, `TestHostTool`, so every `Tests` build with the Tool
   module builds the host tools from inside ninja.
 
-### Windows Files on Other Hosts
-`./mib setup-windows` downloads the MSVC, Windows SDK and WDK files that `Build/Shared_WindowsSetup.MSettings` lists.
+### Building for Windows on Other Hosts
+Set `EnablePlatform_Windows true` in the user settings, for another architecture than that of the host also
+`EnableArchitecture_x64 true` or `EnableArchitecture_arm64 true`, and for drivers `MalterlibWindowsSetup_WDK true`. Then run `./mib
+setup-windows`, which downloads the MSVC, Windows SDK and WDK files. x64 also needs `nasm` in the `PATH`.
 
 - Only the user can accept Microsoft's licenses (`--accept-licenses`), so ask first. Never commit or share the files.
 

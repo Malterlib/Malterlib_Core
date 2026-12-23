@@ -123,7 +123,7 @@ GeneratorSetting
 	{
 		&
 		{
-			!HostPlatformFamily "Windows"
+			!PlatformFamily "Windows"
 			!Compile.Type "C++Managed"
 		}
 	}
@@ -139,7 +139,7 @@ GeneratorSetting
 	{
 		&
 		{
-			HostPlatformFamily "Windows"
+			PlatformFamily "Windows"
 			!Compile.Type "C++Managed"
 		}
 	}
@@ -210,7 +210,9 @@ GeneratorSetting
 
 	Compile_Type #<Build.inputs> =+ this.Identity
 
-	Compile_Type #<Rule.command> `@((MalterlibLLVMHostBinariesDirectory / `bin/clang-cl@(HostExecutableExtension)`)->Escape()) -c @@@(Builtin.RspFile) @(Builtin.Input)`
+	// The flags are escaped as the host does it, while clang-cl reads them as Windows does unless told otherwise. The input follows -- since it
+	// reads the absolute paths of other hosts than Windows, which start with /, as options
+	Compile_Type #<Rule.command> `@((MalterlibLLVMHostBinariesDirectory / `bin/clang-cl@(HostExecutableExtension)`)->Escape())@((HostPlatformFamily == "Windows") ? "" : " --rsp-quoting=posix") -c @@@(Builtin.RspFile) @((HostPlatformFamily == "Windows") ? "" : "-- ")@(Builtin.Input)`
 	{
 		!!PlatformFamily "Windows"
 	}

@@ -26,7 +26,8 @@ GeneratorSetting
 
 	Compile_Type #<Build.inputs> =+ this.Identity
 
-	Compile_Type #<Rule.command> `@(PlatformToolsetMASM->Escape()) /c @(Builtin.Flags) @(Builtin.Input)`
+	// llvm-ml64 reads the absolute paths of other hosts, which start with /, as options without /Ta
+	Compile_Type #<Rule.command> `@(PlatformToolsetMASM->Escape()) /c @(Builtin.Flags) @((HostPlatformFamily == "Windows") ? "" : "/Ta ")@(Builtin.Input)`
 	Compile_Type #<Build.description> `Assembling (MASM) @(this.Identity->GetFile())`
 
 	Compile_ObjectFileName #<Build.outputs> =+ Compile.ObjectFileName
@@ -61,8 +62,9 @@ GeneratorSetting
 		, Type: "unique"
 	}
 
-	// Empty handlers for settings not applicable to MASM
-	Compile_Optimize =+ {}
+	// Empty handlers for settings not applicable to MASM. The first two replace the flags for clang, which llvm-ml doesn't ignore.
+	Compile_Optimize {}
+	Compile_TargetTriple {}
 	Compile_Warnings =+ {}
 	Compile_WarningsAsErrors =+ {}
 	Compile_Symbols =+ {}
