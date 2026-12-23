@@ -70,6 +70,10 @@ GeneratorSetting
 	{
 		!!GeneratorSetting.Target_BuildPriority undefined
 	}
+	Target_WindowsManifest {}
+	{
+		!!GeneratorSetting.Target_WindowsManifest undefined
+	}
 	Target_VisualStudioPlatform {}
 	{
 		!!GeneratorSetting.Target_VisualStudioPlatform undefined

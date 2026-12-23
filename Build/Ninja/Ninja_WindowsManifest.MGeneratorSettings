@@ -47,7 +47,7 @@ GeneratorSetting
 		[
 			{
 				Tools: ["lld-link"]
-				, Flags: (GeneratorSetting.Ninja_ManifestFiles->IsEmpty()) ? [] : [
+				, Flags: (!Target.WindowsManifest || GeneratorSetting.Ninja_ManifestFiles->IsEmpty()) ? [] : [
 					GeneratorSetting.f_LDFlag("/MANIFEST:EMBED")
 					, GeneratorSetting.Ninja_ManifestFiles->ForEach(&GeneratorSetting.f_PrefixManifestInput)...
 				]

@@ -3379,6 +3379,17 @@ Target
 		!!Configuration "Fast Compile"
 	}
 
+	// Embeds the manifests among the files of the target
+	WindowsManifest: bool?
+	WindowsManifest true
+	{
+		&
+		{
+			Generator "Ninja"
+			Target.GenerateManifest true
+		}
+	}
+
 	LinkIncremental: bool?
 	// Currently slower than full linking in most cases
 	//
