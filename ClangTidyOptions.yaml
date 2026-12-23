@@ -521,3 +521,24 @@ malterlib-no-zero-bit-scan.CheckMacros:
 
 malterlib-no-zero-bit-scan.AssumeMacros:
   - DMibAnalyzerAssume
+
+# The parameters and fields given without const that only read (cast-away-const): the C library's argument vectors and iovec's
+# base, as built in; the Perforce client's argument vector, which it copies (p4 support/strdict.cc StrDict::SetArgv); and the
+# attribute names and values that libsecret's password calls take as C variable arguments, through the fields that hold them.
+malterlib-cast-away-const.ReadOnlyDeclarations:
+  - "execve:1"
+  - "execve:2"
+  - "execv:1"
+  - "iovec::iov_base"
+  - "ClientApi::SetArgv:1"
+  - "CGNOMEKeychainLibrary::m_fSecretPasswordStoreSync:6"
+  - "CGNOMEKeychainLibrary::m_fSecretPasswordStoreSync:7"
+  - "CGNOMEKeychainLibrary::m_fSecretPasswordLookupSync:3"
+  - "CGNOMEKeychainLibrary::m_fSecretPasswordLookupSync:4"
+  - "CGNOMEKeychainLibrary::m_fSecretPasswordClearSync:3"
+  - "CGNOMEKeychainLibrary::m_fSecretPasswordClearSync:4"
+
+# The external functions whose integer result holds an address (cast-away-const): the unwinder's instruction pointer.
+malterlib-cast-away-const.AddressResultFunctions:
+  - _Unwind_GetIP
+  - pthread_self
