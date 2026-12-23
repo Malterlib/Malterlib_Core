@@ -386,6 +386,11 @@ builds, so a tool can be built in Debug to debug it.
 - The tests of the Tool module build and run a test host tool, `TestHostTool`, so every `Tests` build with the Tool
   module builds the host tools from inside ninja.
 
+### Windows Files on Other Hosts
+`./mib setup-windows` downloads the MSVC, Windows SDK and WDK files that `Build/Shared_WindowsSetup.MSettings` lists.
+
+- Only the user can accept Microsoft's licenses (`--accept-licenses`), so ask first. Never commit or share the files.
+
 ### Import Caches
 What CMake configures for an `%Import` is cached in the `ImportCache` directory of the module and committed, so that
 builds do not run CMake. `MalterlibGenerateImportCaches true` in the `UserSettings.MSettings` of a build system makes

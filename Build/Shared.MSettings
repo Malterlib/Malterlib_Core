@@ -40,6 +40,7 @@ Import "Shared_Compile.MSettings"
 Import "Shared_Workspace.MSettings"
 Import "Shared_Target.MSettings"
 Import "Shared_Import.MSettings"
+Import "Shared_WindowsSetup.MSettings"
 
 // Files generated such as exporting vars to external build system
 Import "Shared_GeneratedFiles.MSettings"

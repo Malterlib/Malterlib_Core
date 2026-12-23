@@ -1,0 +1,201 @@
+// Copyright © Unbroken AB
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// The packages that ./mib setup-windows downloads to set up a root with the MSVC and Windows SDK files that Windows builds need. The
+// command reads these properties from the root entity, without a platform or a configuration, so only conditions that hold there apply.
+
+Type
+{
+	// Paths maps directories of the package to directories of the root. The first From that contains a file, ignoring case, places it, and
+	// files that no From contains are left out. Version is exact for NuGet, and empty for VisualStudio, where the channel has one version of
+	// each package.
+	CWindowsSetupPackage: {
+		Source: one_of("NuGet", "VisualStudio")
+		, Name: string
+		, Version: string
+		, Paths: [{From: string, To: string}]
+	}
+	CWindowsSetupLicense: {
+		Name: string
+		, URL: string
+	}
+}
+
+Property
+{
+	// User(Windows Setup)="/opt/WindowsSetup": The root that ./mib setup-windows sets up. Checkouts that use different versions need one each
+	MalterlibWindowsSetup_Directory: string = MalterlibDependenciesDirectory / "WindowsSetup"
+	MalterlibWindowsSetup_Architectures: [string] = ["x64", "arm64"] // User(Windows Setup)=["x64", "arm64", "x86"]: The architectures to set up libraries for
+	MalterlibWindowsSetup_WDK: bool = false // User(Windows Setup)=true: Also set up the Windows Driver Kit, for x64 and arm64
+	MalterlibWindowsSetup_ATL: bool = false // User(Windows Setup)=true: Also set up ATL
+
+	MalterlibWindowsSetup_MSVCToolset: string = "14.52" // User(Windows Setup)="14.44.17.14": The MSVC toolset, as in the names of the packages of the Visual Studio channel
+	// User(Windows Setup)="10.0.26100.6584": The version of the Windows SDK and WDK NuGet packages. Builds look for the SDK of
+	// MalterlibMaxSupportedWindowsVersion, so the first three components have to be the same as in that
+	MalterlibWindowsSetup_SDKVersion: string = "10.0.26100.6584"
+	// User(Windows Setup)="https://aka.ms/vs/17/release/channel": The Visual Studio channel to get MSVC from, which has to have the toolset
+	MalterlibWindowsSetup_VisualStudioChannel: string = "https://aka.ms/vs/18/stable/channel"
+	MalterlibWindowsSetup_NuGetSource: string = "https://api.nuget.org/v3/index.json" // User(Windows Setup)="https://api.nuget.org/v3/index.json": The NuGet source of the SDK and WDK
+
+	MalterlibWindowsSetup_Packages: [type(CWindowsSetupPackage)] = []
+	MalterlibWindowsSetup_Licenses: [type(CWindowsSetupLicense)] = []
+
+	// Names are matched without case on Windows, but the file system of the root can be case sensitive. There, links make each file and
+	// directory under these directories, whose components can have wildcards, also available in lower case, as the includes in them spell
+	// it, and as MalterlibWindowsSetup_CaseAliases does.
+	MalterlibWindowsSetup_CaseAliasDirectories: [string] = []
+	// The spellings that the modules use, as paths relative to the directories
+	MalterlibWindowsSetup_CaseAliases: [string] = [
+		"Fibersapi.h"
+		, "Iphlpapi.h"
+		, "Mstcpip.h"
+		, "Ntsecapi.h"
+		, "Perflib.h"
+		, "Tlhelp32.h"
+		, "Userenv.h"
+		, "Wincrypt.h"
+		, "Winver.h"
+		, "Ws2tcpip.h"
+		, "Advapi32.lib"
+		, "Authz.lib"
+		, "Bcrypt.lib"
+		, "Crypt32.lib"
+		, "D3d9.lib"
+		, "DbgHelp.lib"
+		, "Dnsapi.lib"
+		, "Dwmapi.lib"
+		, "Dwrite.lib"
+		, "Gdi32.lib"
+		, "Imm32.lib"
+		, "Iphlpapi.lib"
+		, "Mpr.lib"
+		, "Mscms.lib"
+		, "Netapi32.lib"
+		, "RuntimeObject.lib"
+		, "Secur32.lib"
+		, "Setupapi.lib"
+		, "Shcore.lib"
+		, "Shell32.lib"
+		, "Shlwapi.lib"
+		, "Synchronization.lib"
+		, "Userenv.lib"
+		, "UxTheme.lib"
+		, "Version.lib"
+		, "Wdmsec.lib"
+		, "Winhttp.lib"
+	]
+}
+
+Property
+{
+	f_WindowsSetup_VisualStudioPackage function(string _Name) type(CWindowsSetupPackage) = {
+		Source: "VisualStudio"
+		, Name: `Microsoft.VC.@(MalterlibWindowsSetup_MSVCToolset).@(_Name).base`
+		, Version: ""
+		, Paths: [{From: "Contents/VC", To: "VC"}]
+	}
+
+	// ForEach collects what these append for each architecture
+	f_WindowsSetup_CRTDesktop function(string _Architecture) [type(CWindowsSetupPackage)] = []
+	f_WindowsSetup_CRTDesktop =+ f_WindowsSetup_VisualStudioPackage(`CRT.@(_Architecture).Desktop`)
+	// Only arm64 has the debug libraries in a package of their own
+	f_WindowsSetup_CRTDesktop =+ f_WindowsSetup_VisualStudioPackage(`CRT.@(_Architecture).Desktop.debug`)
+	{
+		!!_Architecture "arm64"
+	}
+
+	f_WindowsSetup_CRTStore function(string _Architecture) [type(CWindowsSetupPackage)] = []
+	f_WindowsSetup_CRTStore =+ f_WindowsSetup_VisualStudioPackage(`CRT.@(_Architecture).Store`)
+
+	f_WindowsSetup_ATL function(string _Architecture) [type(CWindowsSetupPackage)] = []
+	f_WindowsSetup_ATL =+ f_WindowsSetup_VisualStudioPackage(`ATL.@(_Architecture)`)
+
+	// The directories in the SDK and WDK are named for the release of the SDK, with 0 as the last component
+	WindowsSetup_SDKDirectoryVersion: string = `@(MalterlibWindowsSetup_SDKVersion->Split(".")<[0]>).@(MalterlibWindowsSetup_SDKVersion->Split(".")<[1]>).@(MalterlibWindowsSetup_SDKVersion->Split(".")<[2]>).0`
+
+	f_WindowsSetup_SDKLibraries function(string _Architecture) [type(CWindowsSetupPackage)] = []
+	f_WindowsSetup_SDKLibraries =+ {
+		Source: "NuGet"
+		, Name: `Microsoft.Windows.SDK.CPP.@(_Architecture)`
+		, Version: MalterlibWindowsSetup_SDKVersion
+		, Paths: [
+			{From: `c/um/@(_Architecture)`, To: `Windows Kits/10/Lib/@(WindowsSetup_SDKDirectoryVersion)/um/@(_Architecture)`}
+			, {From: `c/ucrt/@(_Architecture)`, To: `Windows Kits/10/Lib/@(WindowsSetup_SDKDirectoryVersion)/ucrt/@(_Architecture)`}
+		]
+	}
+
+	// The library directories are mapped on their own to spell the architecture as the builds do, as it is ARM64 in the package
+	f_WindowsSetup_WDK function(string _Architecture) type(CWindowsSetupPackage) = {
+		Source: "NuGet"
+		, Name: `Microsoft.Windows.WDK.@(_Architecture)`
+		, Version: MalterlibWindowsSetup_SDKVersion
+		, Paths: [
+			{From: `c/Lib/@(WindowsSetup_SDKDirectoryVersion)/km/@(_Architecture)`, To: `Windows Kits/10/Lib/@(WindowsSetup_SDKDirectoryVersion)/km/@(_Architecture)`}
+			, {From: `c/Lib/@(WindowsSetup_SDKDirectoryVersion)/um/@(_Architecture)`, To: `Windows Kits/10/Lib/@(WindowsSetup_SDKDirectoryVersion)/um/@(_Architecture)`}
+			, {From: `c/Lib/wdf/kmdf/@(_Architecture)`, To: `Windows Kits/10/Lib/wdf/kmdf/@(_Architecture)`}
+			, {From: `c/Lib/wdf/umdf/@(_Architecture)`, To: `Windows Kits/10/Lib/wdf/umdf/@(_Architecture)`}
+			, {From: "c", To: "Windows Kits/10"}
+		]
+	}
+
+	MalterlibWindowsSetup_Packages =+ [
+		f_WindowsSetup_VisualStudioPackage("CRT.Headers")
+		, f_WindowsSetup_VisualStudioPackage("CRT.Source")
+		, {
+			Source: "NuGet"
+			, Name: "Microsoft.Windows.SDK.CPP"
+			, Version: MalterlibWindowsSetup_SDKVersion
+			, Paths: [{From: "c", To: "Windows Kits/10"}]
+		}
+	]
+	MalterlibWindowsSetup_Packages =+ MalterlibWindowsSetup_Architectures->ForEach(&f_WindowsSetup_CRTDesktop)
+	MalterlibWindowsSetup_Packages =+ MalterlibWindowsSetup_Architectures->ForEach(&f_WindowsSetup_CRTStore)
+	MalterlibWindowsSetup_Packages =+ MalterlibWindowsSetup_Architectures->ForEach(&f_WindowsSetup_SDKLibraries)
+
+	MalterlibWindowsSetup_Packages =+ f_WindowsSetup_VisualStudioPackage("ATL.Headers")
+	{
+		!!MalterlibWindowsSetup_ATL true
+	}
+	MalterlibWindowsSetup_Packages =+ MalterlibWindowsSetup_Architectures->ForEach(&f_WindowsSetup_ATL)
+	{
+		!!MalterlibWindowsSetup_ATL true
+	}
+
+	// Drivers are only built for x64 and arm64
+	MalterlibWindowsSetup_Packages =+ f_WindowsSetup_WDK("x64")
+	{
+		&
+		{
+			MalterlibWindowsSetup_WDK true
+			MalterlibWindowsSetup_Architectures->ContainsListElement("x64") true
+		}
+	}
+	MalterlibWindowsSetup_Packages =+ f_WindowsSetup_WDK("arm64")
+	{
+		&
+		{
+			MalterlibWindowsSetup_WDK true
+			MalterlibWindowsSetup_Architectures->ContainsListElement("arm64") true
+		}
+	}
+
+	MalterlibWindowsSetup_Licenses =+ [
+		{Name: "Microsoft Visual Studio Build Tools", URL: "https://aka.ms/VisualStudioLicenses"}
+		, {Name: "Windows SDK", URL: "https://aka.ms/WinSDKLicenseURL"}
+	]
+	MalterlibWindowsSetup_Licenses =+ {Name: "Windows Driver Kit", URL: `https://www.nuget.org/packages/Microsoft.Windows.WDK.x64/@(MalterlibWindowsSetup_SDKVersion)/License`}
+	{
+		!!MalterlibWindowsSetup_WDK true
+	}
+
+	MalterlibWindowsSetup_CaseAliasDirectories =+ [
+		"VC/Tools/MSVC/*/include"
+		, "VC/Tools/MSVC/*/atlmfc/include"
+		, "VC/Tools/MSVC/*/lib/*"
+		, "VC/Tools/MSVC/*/atlmfc/lib/*"
+		, "Windows Kits/10/Include/10.*/*"
+		, "Windows Kits/10/Include/wdf/kmdf/*"
+		, "Windows Kits/10/Lib/10.*/*/*"
+		, "Windows Kits/10/Lib/wdf/kmdf/*/*"
+	]
+}
