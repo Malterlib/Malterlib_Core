@@ -398,43 +398,43 @@ namespace NMib
 	namespace NContainer
 	{
 		template <typename tf_CContainer>
-		constexpr inline_always bool operator == (tf_CContainer &_Container, CIteratorEndSentinel const &_EndSentinel) noexcept
+		constexpr inline_always bool operator == (DMibNotGivenBack tf_CContainer &_Container, CIteratorEndSentinel const &_EndSentinel) noexcept
 		{
 			return !_Container;
 		}
 
 		template <typename tf_CContainer>
-		constexpr inline_always auto begin(tf_CContainer &&_Container) -> decltype(_Container.f_GetIterator())
+		constexpr inline_always auto begin(DMibKeepsEntries tf_CContainer &&_Container) -> decltype(_Container.f_GetIterator())
 		{
 			return _Container.f_GetIterator();
 		}
 
 		template <typename tf_CContainer>
-		constexpr inline_always CIteratorEndSentinel end(tf_CContainer &&_Container, TCEnableIf<!NTraits::cIsVoid<decltype(_Container.f_GetIterator())>, bool> _bHasIterator)
+		constexpr inline_always CIteratorEndSentinel end(DMibKeepsEntries tf_CContainer &&_Container, TCEnableIf<!NTraits::cIsVoid<decltype(_Container.f_GetIterator())>, bool> _bHasIterator)
 		{
 			return CIteratorEndSentinel();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *begin(DMibReturnsPart() TCVector<tf_CType> &_Container)
+		constexpr inline_always tf_CType *begin(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> &_Container)
 		{
 			return _Container.f_GetArray();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *begin(DMibReturnsPart() TCVector<tf_CType> const &_Container)
+		constexpr inline_always tf_CType const *begin(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> const &_Container)
 		{
 			return _Container.f_GetArray();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *end(DMibReturnsPart() TCVector<tf_CType> &_Container)
+		constexpr inline_always tf_CType *end(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> &_Container)
 		{
 			return _Container.f_GetArray() + _Container.f_GetLen();
 		}
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *end(DMibReturnsPart() TCVector<tf_CType> const &_Container)
+		constexpr inline_always tf_CType const *end(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> const &_Container)
 		{
 			return _Container.f_GetArray() + _Container.f_GetLen();
 		}

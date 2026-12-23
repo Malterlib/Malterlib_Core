@@ -160,6 +160,7 @@
 // DMibGivesView: a member function whose result is a view of the entries.
 // DMibAddsEntry: a member function that adds an entry and keeps every entry where it is.
 // DMibKeepsEntries: a non-const member function that keeps every entry where it is (an iterator's step, a list's relinking sort).
+//   On a reference parameter: the function does so with the container it is given, as a member function of it would (the range loop's begin and end).
 // DMibActorEntryKey(Member): a variable, parameter or data member that holds the key of an entry the code added to Member, a
 //   DMibActorEntries(..., Owner) collection, so a removal by that key is the adding call's own.
 //

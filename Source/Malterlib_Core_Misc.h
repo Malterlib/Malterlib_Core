@@ -235,26 +235,28 @@ namespace NMib
 		struct CIteratorEndSentinel
 		{
 			template <typename tf_CContainer>
-			constexpr friend bool operator == (tf_CContainer &_Container, CIteratorEndSentinel const &_EndSentinel) noexcept;
+			constexpr friend bool operator == (DMibNotGivenBack tf_CContainer &_Container, CIteratorEndSentinel const &_EndSentinel) noexcept;
 		};
 
 		template <typename tf_CContainer>
-		constexpr inline_always auto begin(tf_CContainer &&_Container) -> decltype(_Container.f_GetIterator());
+		constexpr inline_always auto begin(DMibKeepsEntries tf_CContainer &&_Container) -> decltype(_Container.f_GetIterator());
 
 		template <typename tf_CContainer>
-		constexpr inline_always CIteratorEndSentinel end(tf_CContainer &&_Container, TCEnableIf<!NTraits::cIsVoid<decltype(_Container.f_GetIterator())>, bool> _bHasIterator = true);
+		constexpr inline_always auto end(DMibKeepsEntries tf_CContainer &&_Container, TCEnableIf<!NTraits::cIsVoid<decltype(_Container.f_GetIterator())>, bool> _bHasIterator = true)
+			-> CIteratorEndSentinel
+		;
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *begin(DMibReturnsPart() TCVector<tf_CType> &_Container);
+		constexpr inline_always tf_CType *begin(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> &_Container);
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *begin(DMibReturnsPart() TCVector<tf_CType> const &_Container);
+		constexpr inline_always tf_CType const *begin(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> const &_Container);
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType *end(DMibReturnsPart() TCVector<tf_CType> &_Container);
+		constexpr inline_always tf_CType *end(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> &_Container);
 
 		template <typename tf_CType>
-		constexpr inline_always tf_CType const *end(DMibReturnsPart() TCVector<tf_CType> const &_Container);
+		constexpr inline_always tf_CType const *end(DMibReturnsPart() DMibKeepsEntries TCVector<tf_CType> const &_Container);
 	}
 
 	namespace NStr
