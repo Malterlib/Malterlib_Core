@@ -108,9 +108,15 @@ Property
 
 	MalterlibSignIncludeCert: string = `@(Builtin.BasePathAbsolute)/Settings/Certificates/MSCV-GlobalSign.cer` // User(Signing): Set this to 'none' to disable incude cert for development
 	MalterlibSignTimestampServer: string = "http://timestamp.digicert.com" // User(Signing): Timestamp server to use when signing windows executables
-	// User(Signing): RFC 3161 Timestamp server to use when signing windows executables. This will override any setting in MalterlibSignTimestampServer
+	// User(Signing)="http://timestamp.digicert.com": RFC 3161 Timestamp server to use when signing windows executables. This will override any setting in
+	// MalterlibSignTimestampServer, which only Windows hosts use. When it is empty other hosts sign without a timestamp
 	MalterlibSignTimestampServerRFC3161: string = "http://timestamp.digicert.com"
-	MalterlibSignCertWindows: string = "Unknown Company" // User(Signing)="Name of cert": Set this to your local certificate for driver development
+	MalterlibSignCertWindows: string = "Unknown Company" // User(Signing)="Name of cert": The name of the certificate to sign with, in full on other hosts than Windows
+	// User(Signing)="/usr/local/lib/libSimplySignPKCS.dylib": The PKCS #11 library of the token that signs Windows executables on other hosts. Without it or a key file nothing is signed
+	MalterlibSignPKCS11Library: string = ""
+	// User(Signing)="/path/to/key.pem": Absolute path of the unencrypted RSA key, in PEM format, that signs Windows executables on other hosts without a PKCS #11 library, as in tests
+	MalterlibSignKeyFile: string = ""
+	MalterlibSignKeyCertificateFile: string = "" // User(Signing)="/path/to/certificate.pem": Absolute path of its certificate, in PEM format
 	MalterlibSignCertMacOS: string = "-" // User(Signing)=SHA1OfCert: Set this to your Developer ID cert for driver development
 
 	// User(Signing)="ProfileName": Set this to keychain profile used for notarization. Previously stored with xcrun notarytool store-credentials --apple-id "email" --team-id "team"

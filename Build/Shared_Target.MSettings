@@ -5896,7 +5896,7 @@ Property
 	}
 
 	// SignTool, Inf2Cat and MakeCab only run on Windows. On other hosts MTool creates the catalog and the cabinet of a driver, and
-	// nothing is signed.
+	// signs when it has been set where the key is.
 	MalterlibWindowsSigningTools: bool = (HostPlatformFamily == "Windows")
 
 	f_MalterlibDriverPackageFile function(string _Extension) string = `@(MalterlibFinalModuleDestinationPath)/@(Target:Target.BaseFileName)@(_Extension)`->Escape()
@@ -5910,6 +5910,43 @@ Property
 			!Target:Target.SymbolFile undefined
 			!Target:Target.SymbolFile ""
 		}
+	}
+
+	MalterlibMToolSignKeyOptions: string
+	MalterlibMToolSignKeyOptions `--pkcs11-library @(MalterlibSignPKCS11Library->Escape())`
+	{
+		!MalterlibSignPKCS11Library ""
+	}
+	MalterlibMToolSignKeyOptions =+ ` --certificate-name @(MalterlibSignCertWindows->Escape())`
+	{
+		&
+		{
+			!MalterlibSignPKCS11Library ""
+			!MalterlibSignCertWindows "Unknown Company"
+		}
+	}
+	MalterlibMToolSignKeyOptions `--key @(MalterlibSignKeyFile->Escape()) --certificate @(MalterlibSignKeyCertificateFile->Escape())`
+	{
+		&
+		{
+			MalterlibMToolSignKeyOptions undefined
+			!MalterlibSignKeyFile ""
+		}
+	}
+	MalterlibMToolSignKeyOptions ""
+	{
+		!!MalterlibMToolSignKeyOptions undefined
+	}
+
+	MalterlibMToolSignTimestampOptions: string = ((MalterlibSignTimestampServerRFC3161 == "") ? "--no-timestamp" : `--timestamp-url @(MalterlibSignTimestampServerRFC3161->Escape())`)
+
+	// The script that signs files that are already escaped, or nothing when it isn't set where the key is. When signing fails the files are
+	// removed, as the next build would otherwise take them for finished. Tokens that need a PIN aren't supported, as targets are signed at
+	// the same time and none of them has the terminal.
+	f_MalterlibMToolSign function(string _Files) string = ""
+	f_MalterlibMToolSign `echo Sign:\r\nMTool SignWindows @(MalterlibMToolSignKeyOptions) @(MalterlibMToolSignTimestampOptions) --description @(ProductName->EscapeBash()) @(_Files) || { rm -f @(_Files); exit 1; }\r\n`
+	{
+		!MalterlibMToolSignKeyOptions ""
 	}
 
 	Win32SignTool: string
@@ -6163,6 +6200,28 @@ Property
 	MalterlibPostBuildScriptInputs =+ MalterlibExecutableInput
 	{
 		!MalterlibExecutableInput undefined
+	}
+
+	// A renewed certificate signs again
+	MalterlibPostBuildScriptInputs =+ [MalterlibSignKeyFile, MalterlibSignKeyCertificateFile]
+	{
+		&
+		{
+			PlatformFamily "Windows"
+			TargetIsExecutable true
+			MalterlibWindowsSigningTools false
+			MalterlibSignPKCS11Library ""
+			!MalterlibSignKeyFile ""
+			|
+			{
+				MalterlibSigning true
+				&
+				{
+					Target.Type "Driver"
+					MalterlibDriverSigning true
+				}
+			}
+		}
 	}
 
 	MalterlibPostBuildScriptInputs =+ Target.CommandLine_Outputs
@@ -7082,6 +7141,25 @@ Target
 		}
 	}
 
+	PostBuildScript =+ f_MalterlibMToolSign(MalterlibFinalModuleDestination->Escape())
+	{
+		&
+		{
+			PlatformType "Windows"
+			TargetIsExecutable true
+			MalterlibWindowsSigningTools false
+			|
+			{
+				MalterlibSigning true
+				&
+				{
+					Target.Type "Driver"
+					MalterlibDriverSigning true
+				}
+			}
+		}
+	}
+
 	PostBuildScript =+	`cp @(MalterlibDriverINFFile->Escape()) @(MalterlibFinalModuleDestinationPath->Escape())\r\n`\
 						`echo Inf2Cat:\r\n`\
 						`echo MSYS_NO_PATHCONV=1 Inf2Cat.exe /driver:@(MalterlibFinalModuleDestinationPath->WindowsPath()->Escape()) /os:@(MalterlibWindowsInf2CatOS) /uselocaltime\r\n`\
@@ -7117,8 +7195,10 @@ Target
 	PostBuildScript =+	`echo Create Driver Catalog:\r\n`\
 						`cp @(MalterlibDriverINFFile->Escape()) @(f_MalterlibDriverPackageFile(".inf"))\r\n`\
 						`MTool CreateDriverCatalog --output @(f_MalterlibDriverPackageFile(".cat")) --architecture @(Architecture) @(f_MalterlibDriverPackageFile(".inf")) @(MalterlibFinalModuleDestination->Escape())\r\n`\
+						`@(f_MalterlibMToolSign(f_MalterlibDriverPackageFile(".cat")))`\
 						`echo Create Driver CAB:\r\n`\
-						`MTool CreateCabinet --output @(f_MalterlibDriverPackageFile(".cab")) --folder @(Target:Target.BaseFileName->Escape()) @(f_MalterlibDriverPackageFile(".inf")) @(MalterlibFinalModuleDestination->Escape()) @(f_MalterlibDriverPackageFile(".cat"))@(MalterlibDriverPackageSymbols)\r\n`
+						`MTool CreateCabinet --output @(f_MalterlibDriverPackageFile(".cab")) --folder @(Target:Target.BaseFileName->Escape()) @(f_MalterlibDriverPackageFile(".inf")) @(MalterlibFinalModuleDestination->Escape()) @(f_MalterlibDriverPackageFile(".cat"))@(MalterlibDriverPackageSymbols)\r\n`\
+						`@(f_MalterlibMToolSign(f_MalterlibDriverPackageFile(".cab")))`
 	{
 		&
 		{

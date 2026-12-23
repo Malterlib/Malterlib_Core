@@ -392,6 +392,8 @@ Set `EnablePlatform_Windows true` in the user settings, for another architecture
 setup-windows`, which downloads the MSVC, Windows SDK and WDK files. x64 also needs `nasm` in the `PATH`.
 
 - Only the user can accept Microsoft's licenses (`--accept-licenses`), so ask first. Never commit or share the files.
+- Drivers, and programs with `MalterlibSigning true`, are signed once the `MalterlibSign*` user settings say where the key is. Use a
+  test key unless the user asks for a release.
 
 ### Import Caches
 What CMake configures for an `%Import` is cached in the `ImportCache` directory of the module and committed, so that
