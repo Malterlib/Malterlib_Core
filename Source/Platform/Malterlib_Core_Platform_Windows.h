@@ -28,6 +28,7 @@ namespace NMib::NPlatform
 	bool fg_IsShuttingDown();
 	void fg_ReportIsShuttingDown();
 	void fg_EnsureEndSessionReporting();
+	void fg_SetEndSessionHandler(void (*_fHandler)());
 
 	bool fg_SetPosixDeleteDisposition(HANDLE _pFile);
 	bool fg_GetUniqueFileIdentifier(HANDLE _pFile, NMib::NFile::CUniqueFileIdentifier &o_Identifier);

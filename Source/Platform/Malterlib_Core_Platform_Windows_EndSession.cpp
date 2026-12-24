@@ -7,6 +7,8 @@ namespace NMib::NPlatform
 {
 	namespace
 	{
+		constinit NAtomic::TCAtomic<void (*)()> g_fEndSessionHandler = nullptr;
+
 		// Session-end broadcasts need a hidden top-level window; message-only windows never receive them.
 		struct CEndSessionThread : public NThread::CThread
 		{
@@ -15,6 +17,8 @@ namespace NMib::NPlatform
 			aint f_Main() override;
 
 			umint f_Stop(bool _bBlock) override;
+
+			void f_WaitForWindow();
 
 		private:
 			static LRESULT WINAPI fsp_WindowProc(HWND _pWindow, UINT _Message, WPARAM _WParam, LPARAM _LParam);
@@ -76,6 +80,11 @@ namespace NMib::NPlatform
 			return NThread::CThread::f_Stop(_bBlock);
 		}
 
+		void CEndSessionThread::f_WaitForWindow()
+		{
+			mp_WindowSettled.f_Wait();
+		}
+
 		LRESULT WINAPI CEndSessionThread::fsp_WindowProc(HWND _pWindow, UINT _Message, WPARAM _WParam, LPARAM _LParam)
 		{
 			switch (_Message)
@@ -83,7 +92,11 @@ namespace NMib::NPlatform
 			case WM_ENDSESSION:
 				// Another application can veto session end; commit state only for a confirmed WM_ENDSESSION.
 				if (_WParam)
+				{
 					fg_ReportIsShuttingDown();
+					if (auto fHandler = g_fEndSessionHandler.f_Load())
+						fHandler();
+				}
 				break;
 
 			case WM_CLOSE:
@@ -120,6 +133,18 @@ namespace NMib::NPlatform
 		}
 
 		constinit TCSubSystem<CSubSystem_Core_EndSession, ESubSystemDestruction_BeforeMemoryManager> g_SubSystem_Core_EndSession = {DAggregateInit};
+	}
+
+	// The handler runs on a thread of its own when the session of the program ends, because of a logoff or a shutdown. Windows ends the
+	// program soon after the handler returns, or when it takes longer than about five seconds. No end of a session is missed once this has
+	// returned. Pass nullptr to remove the handler
+	void fg_SetEndSessionHandler(void (*_fHandler)())
+	{
+		g_fEndSessionHandler.f_Exchange(_fHandler);
+		if (!_fHandler || fg_GetSys()->f_DestroyingThreadSpecific())
+			return;
+
+		g_SubSystem_Core_EndSession->m_Thread.f_WaitForWindow();
 	}
 
 	// Returns before the window exists; the report it feeds is only read at a child process exit
