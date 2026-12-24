@@ -129,6 +129,7 @@ OwnerTypes:
   - NMib::NStorage::TCSharedPointer=shared
   - NMib::NStorage::TCWeakPointer=weak
   - NMib::NStorage::TCUniquePointer=unique
+  - NMib::NStorage::NIndirection::TCIndirection=unique
   - NMib::NContainer::TCVector=buffer
   - 'TCStr<CStrTraits_CStr*>=sharedbuffer'
 
