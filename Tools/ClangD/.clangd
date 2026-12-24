@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 CompileFlags:
+  Add: [-DDMibTidyAnnotations=1] # clangd runs the malterlib-* checks, which read the annotations
   HeaderCompilation: InContext
 Diagnostics:
   UnusedIncludes: None

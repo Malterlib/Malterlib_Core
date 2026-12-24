@@ -5,6 +5,13 @@
 
 // Annotations that the malterlib-* clang-tidy checks read and verify. They expand to nothing for other compilers.
 //
+// They also expand to nothing where no check reads them, because the LLVM binaries make code for them: an annotated data member or parameter goes
+// through a call that keeps the optimizer from seeing what it holds. Who reads them: clang-tidy, which defines __clang_analyzer__, the compiler
+// plugin, for which the build defines DMibTidyAnnotations with MalterlibTidyInBuild (Shared_Compile_MalterlibTidy.MSettings), and clangd, for which
+// Tools/ClangD/.clangd defines it. So a build with the plugin makes slower programs than one without it.
+// TODO: Remove the condition on __clang_analyzer__ and DMibTidyAnnotations once the LLVM binaries make no code for annotations that start with
+// "malterlib-". The compiler has that change, but the binaries must be built from it first.
+//
 // The phases of the life of an actor. Once an actor is in a phase it stays in it, because the flags that tell are only ever set:
 //   Destroy: the actor is destroyed. fp_DestroyInternal sets the flag f_IsDestroyed() returns, then runs fp_Destroy.
 //   StopApp: the app stops. f_StopApp sets m_bStoppingApp, then runs fp_StopApp.
@@ -173,7 +180,7 @@
 // DMibConstructsInPlace: the function makes an object in the storage the argument designates, which replaces what was there.
 //   Judged at each call alike.
 
-#if defined(__clang__)
+#if defined(__clang__) && (defined(__clang_analyzer__) || defined(DMibTidyAnnotations))
 #	define DMibActorEntries(...) [[clang::annotate("malterlib-actor-entries", #__VA_ARGS__)]]
 #	define DMibActorEntriesOf(d_Member) [[clang::annotate("malterlib-actor-entries-of", #d_Member)]]
 #	define DMibActorEntryCleared(d_Member) [[clang::annotate("malterlib-actor-entry-cleared", #d_Member)]]

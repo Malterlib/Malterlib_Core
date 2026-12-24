@@ -81,6 +81,10 @@ Property
 	// file, so it runs again when they change.
 	MalterlibTidyFlags: [string] = [`-fplugin-arg-malterlib-repositories=@(MalterlibTidyRepositoriesFile)`, `-Xclang`, `-fdepfile-entry=@(MalterlibTidyRepositoriesFile)`]
 
+	// The annotations that the plugin reads cost instructions in the program, so only these compiles have them. Every compile gets the define, also
+	// those that MalterlibTidyLimitFlagsToCheckedRepositories leaves out, because a precompiled header has to be used with the defines it was made with.
+	MalterlibTidyDefines: [string] = [`-DDMibTidyAnnotations=1`]
+
 	// User(Build System)=true: Give the plugin its arguments only for the sources of repositories that set
 	// Repository.Tidy.Enabled, so other compiles don't load it. This looks up the repository of each source, which makes generating slower
 	MalterlibTidyLimitFlagsToCheckedRepositories: bool = false
@@ -123,7 +127,7 @@ Compile
 
 	// Only the Malterlib clang has the plugin, and only the Clang generator settings, of the Ninja and Xcode
 	// generators, pass its arguments. The arguments depend on the repository of each source.
-	MalterlibTidy this.IdentityAsAbsolutePath->f_MalterlibTidyFlags()
+	MalterlibTidy this.IdentityAsAbsolutePath->f_MalterlibTidyFlags()->Concat(MalterlibTidyDefines)
 	{
 		&
 		{
