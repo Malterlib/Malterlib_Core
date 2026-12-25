@@ -611,7 +611,7 @@ namespace NMib
 				CSnapshotsByNode &_SnapshotsByNode
 				, CSnapshotsByNode &_OldSnapshotsByNode
 				, uint64 _UpdateSequence
-				, CNotificationPath const &_NotificationPath
+				, DMibKeepsArgument CNotificationPath const &_NotificationPath
 			)
 			: m_SnapshotsByNode(_SnapshotsByNode)
 			, m_OldSnapshotsByNode(_OldSnapshotsByNode)
@@ -668,7 +668,7 @@ namespace NMib
 
 		using CUpdateSnapshotContext = CFileChangeNoticationContext::CNotification::CUpdateSnapshotContext;
 
-		void fg_LinkFileSnapshot(CUpdateSnapshotContext &_Context, CFileChangeNoticationContext::CNotification::CFileSnapshot &_Snapshot)
+		void fg_LinkFileSnapshot(CUpdateSnapshotContext &_Context, DMibUnlinksEntry CFileChangeNoticationContext::CNotification::CFileSnapshot &_Snapshot)
 		{
 			auto FileKey = _Snapshot.f_GetKey();
 
@@ -1013,7 +1013,7 @@ namespace NMib
 				, bool _bInitial
 				, bool _bNeedSubDirs
 				, CUpdateSnapshotContext &_UpdateContext
-				, CFileSnapshot &o_NewSnapshot
+				, DMibUnlinksEntry CFileSnapshot &o_NewSnapshot
 			)
 		{
 			bool bRecursive = (m_Flags & EFileChange_Recursive) != 0;

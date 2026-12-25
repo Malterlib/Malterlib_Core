@@ -36,7 +36,7 @@ namespace NMib::NSys
 	}
 
 #if defined(__aarch64__) || (defined(DPlatformFamily_Linux) && (defined(__i386__) || defined(__x86_64__)))
-	inline_always umint fg_GetThreadPointer()
+	DMibCastsAwayConst inline_always umint fg_GetThreadPointer()
 	{
 #	if defined(DPlatformFamily_macOS)
 		return (umint)__builtin_thread_pointer() & ~umint(0x7);
@@ -210,8 +210,8 @@ namespace NMib::NSys
 		umint __attribute__((address_space(256))) *pAddress = (umint __attribute__((address_space(256))) *)(_iVariable * 8);
 		DMibCastsAwayConst umint const Return = *pAddress;
 #		elif defined(__aarch64__)
-		umint *pThreadLocals = (umint *)fg_GetThreadPointer();
-		DMibCastsAwayConst umint const Return = pThreadLocals[_iVariable];
+		void **pThreadLocals = (void **)fg_GetThreadPointer();
+		DMibCastsAwayConst umint const Return = (umint)pThreadLocals[_iVariable];
 #		else
 #			error "Not Implemented"
 #		endif

@@ -50,7 +50,7 @@ namespace NMib
 				{
 					struct CCompare
 					{
-						inline_small NMib::NStr::CStr const &operator () (CFileSnapshot const &_Node) const;
+						inline_small NMib::NStr::CStr const &operator () (DMibReturnsPart() CFileSnapshot const &_Node) const;
 					};
 
 					CFileSnapshot(CFileSnapshot *_pParent);
@@ -93,7 +93,14 @@ namespace NMib
 
 				struct CUpdateSnapshotContext
 				{
-					CUpdateSnapshotContext(CSnapshotsByNode &_SnapshotsByNode, CSnapshotsByNode &_OldSnapshotsByNode, uint64 _UpdateSequence, CNotificationPath const &_NotificationPath);
+					CUpdateSnapshotContext
+						(
+							CSnapshotsByNode &_SnapshotsByNode
+							, CSnapshotsByNode &_OldSnapshotsByNode
+							, uint64 _UpdateSequence
+							, DMibKeepsArgument CNotificationPath const &_NotificationPath
+						)
+					;
 
 					CSnapshotsByNode &m_SnapshotsByNode;
 					CSnapshotsByNode &m_OldSnapshotsByNode;
@@ -110,7 +117,7 @@ namespace NMib
 				void f_Clear();
 				void f_AddNotification(CFindChangesContext &o_Context, EFileChangeNotification _Type, NStr::CStr const &_RelativePath, NStr::CStr const &_RenameFrom = {});
 				void f_FindChanges(CFindChangesContext &o_Context, CFileSnapshot const &_NewSnapshot, bool _bRecursive, bool _bPotentianllyRecursive, bool _bFirstRecursive);
-				void f_ScanDir(NStr::CStr const &_Path, bool _bInitial, bool _bNeedSubDirs, CUpdateSnapshotContext &_UpdateContext, CFileSnapshot &o_NewSnapshot);
+				void f_ScanDir(NStr::CStr const &_Path, bool _bInitial, bool _bNeedSubDirs, CUpdateSnapshotContext &_UpdateContext, DMibUnlinksEntry CFileSnapshot &o_NewSnapshot);
 				void f_InitialScan();
 				void f_FullRescan();
 				void f_ProcessChanges(umint _nEvents, ch8 const **_pPaths, FSEventStreamEventFlags const _Flags[], FSEventStreamEventId const _IDs[], bool _bInitialScan);

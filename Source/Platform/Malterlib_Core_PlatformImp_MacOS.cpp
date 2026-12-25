@@ -1554,7 +1554,7 @@ namespace
 		if (ThreadInfo.thread_handle < NSys::g_ThreadLocalOffsetPThread)
 			o_Thread = nullptr;
 		else
-			o_Thread = reinterpret_cast<pthread_t>((umint)ThreadInfo.thread_handle - NSys::g_ThreadLocalOffsetPThread);
+			o_Thread = fg_UncheckedAddress<pthread_t>((umint)ThreadInfo.thread_handle - NSys::g_ThreadLocalOffsetPThread);
 
 		return KERN_SUCCESS;
 	}
@@ -1841,7 +1841,7 @@ namespace
 				// XNU exposes the TSD base as thread_handle. Deriving pthread_t from
 				// it avoids entering libpthread while any target thread is suspended.
 				umint ThreadID = (umint)ThreadInfo.thread_handle - NSys::g_ThreadLocalOffsetPThread;
-				if (fg_PThreadIsExiting(reinterpret_cast<pthread_t>(ThreadID)))
+				if (fg_PThreadIsExiting(fg_UncheckedAddress<pthread_t>(ThreadID)))
 					continue;
 
 				SuspendedThreads.f_Insert(CSuspendedThread{MachThread, ThreadID});
@@ -2002,7 +2002,7 @@ namespace
 
 		pthread_t CurrentThread = pthread_self();
 		_Thread.m_CleanupHandler.__routine = &fg_PThreadCleanup;
-		_Thread.m_CleanupHandler.__arg = (void *)_ThreadID;
+		_Thread.m_CleanupHandler.__arg = fg_UncheckedAddress<void *>(_ThreadID);
 		_Thread.m_CleanupHandler.__next = CurrentThread->__cleanup_stack;
 		CurrentThread->__cleanup_stack = &_Thread.m_CleanupHandler;
 		_Thread.m_bCleanupInstalled = true;
@@ -2036,7 +2036,7 @@ namespace
 		{
 			// The creating thread stores itself in the new thread's storage
 			// before the thread starts, mirroring the Windows implementation
-			NSys::fg_Thread_SetLocal((umint)_Thread, g_iThreadLocalParentThread, (void *)NSys::fg_Thread_GetCurrentUID());
+			NSys::fg_Thread_SetLocal((umint)_Thread, g_iThreadLocalParentThread, fg_UncheckedAddress<void *>(NSys::fg_Thread_GetCurrentUID()));
 
 			g_ThreadNotificationState->m_StartingThreads.f_Insert((umint)_Thread);
 		}
@@ -2359,7 +2359,7 @@ namespace
 
 		if (_Event == PTHREAD_INTROSPECTION_THREAD_CREATE)
 		{
-			NSys::fg_Thread_SetLocal((umint)_Thread, g_iThreadLocalParentThread, (void *)NSys::fg_Thread_GetCurrentUID());
+			NSys::fg_Thread_SetLocal((umint)_Thread, g_iThreadLocalParentThread, fg_UncheckedAddress<void *>(NSys::fg_Thread_GetCurrentUID()));
 
 			g_OwnThreadNotificationState->m_StartingThreads.f_Insert((umint)_Thread);
 		}
@@ -4525,7 +4525,7 @@ void *NSys::fg_Mem_VirtualAllocInRange(umint &_Size, uint8 *_pLower, uint8 *_pUp
 	{
 		auto Result = vm_allocate(MachTask, &AllocAddress, _Size, 0);
 		if (Result == KERN_SUCCESS)
-			return (void *)AllocAddress;
+			return fg_UncheckedAddress<void *>(AllocAddress);
 
 		vm_size_t Size;
 		vm_region_basic_info_64 BasicInfo;

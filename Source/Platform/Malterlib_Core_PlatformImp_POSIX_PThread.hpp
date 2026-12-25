@@ -526,8 +526,8 @@ void NSys::fg_Thread_SetLocalDestructor(umint _ThreadID, umint _iStorage, void *
 #ifdef DPlatformFamily_macOS
 	// The thread UID is the pthread_t and the thread specific data lives at
 	// g_ThreadLocalOffsetPThread from it, matching fg_Thread_GetLocal
-	NAtomic::TCAtomic<umint> *pThreadLocal = (NAtomic::TCAtomic<umint> *)((_ThreadID + g_ThreadLocalOffsetPThread) + _iStorage * sizeof(umint));
-	pThreadLocal->f_Exchange((umint)_pData);
+	NAtomic::TCAtomic<void *> *pThreadLocal = (NAtomic::TCAtomic<void *> *)(fg_UncheckedAddress<uint8 *>(_ThreadID) + g_ThreadLocalOffsetPThread + _iStorage * sizeof(void *));
+	pThreadLocal->f_Exchange(_pData);
 #elif defined(DPlatformFamily_Linux) && defined(DMibAssumeGlibc)
 	fg_Glibc_Thread_SetLocal(_ThreadID, _iStorage, _pData);
 #else
@@ -589,8 +589,8 @@ void NSys::fg_Thread_SetLocal(umint _ThreadID, umint _iStorage, void *_pData)
 #	ifdef DPlatformFamily_macOS
 	// The thread UID is the pthread_t and the thread specific data lives at
 	// g_ThreadLocalOffsetPThread from it, matching fg_Thread_GetLocal
-	NAtomic::TCAtomic<umint> *pThreadLocal = (NAtomic::TCAtomic<umint> *)((_ThreadID + g_ThreadLocalOffsetPThread) + _iStorage * sizeof(umint));
-	pThreadLocal->f_Exchange((umint)_pData);
+	NAtomic::TCAtomic<void *> *pThreadLocal = (NAtomic::TCAtomic<void *> *)(fg_UncheckedAddress<uint8 *>(_ThreadID) + g_ThreadLocalOffsetPThread + _iStorage * sizeof(void *));
+	pThreadLocal->f_Exchange(_pData);
 #	elif defined(DPlatformFamily_Linux) && defined(DMibAssumeGlibc)
 	fg_Glibc_Thread_SetLocal(_ThreadID, _iStorage, _pData);
 #	else
@@ -605,8 +605,8 @@ void *NSys::fg_Thread_GetLocal(umint _ThreadID, umint _iStorage)
 		return fg_Thread_GetLocal(_iStorage);
 
 #	if defined(DPlatformFamily_macOS)
-	NAtomic::TCAtomic<umint> *pThreadLocal = (NAtomic::TCAtomic<umint> *)((_ThreadID + g_ThreadLocalOffsetPThread) + _iStorage * sizeof(umint));
-	return (void *)pThreadLocal->f_Load();
+	NAtomic::TCAtomic<void *> *pThreadLocal = (NAtomic::TCAtomic<void *> *)(fg_UncheckedAddress<uint8 *>(_ThreadID) + g_ThreadLocalOffsetPThread + _iStorage * sizeof(void *));
+	return pThreadLocal->f_Load();
 #	elif defined(DPlatformFamily_Linux) && defined(DMibAssumeGlibc)
 	return fg_Glibc_Thread_GetLocal(_ThreadID, _iStorage);
 #	else

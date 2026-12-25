@@ -5,7 +5,7 @@
 
 namespace NMib::NMacOSRuntime
 {
-	inline NMib::NStr::CStr const &CFileChangeNoticationContext::CNotification::CFileSnapshot::CCompare::operator () (CFileSnapshot const &_Node) const
+	inline NMib::NStr::CStr const &CFileChangeNoticationContext::CNotification::CFileSnapshot::CCompare::operator () (DMibReturnsPart() CFileSnapshot const &_Node) const
 	{
 		return _Node.m_FileName;
 	}

@@ -39,7 +39,7 @@ namespace NMib
 		DMibCastsAwayConst umint fg_GetThreadSelf_Safe();
 
 #if defined(__aarch64__) || (defined(DPlatformFamily_Linux) && (defined(__i386__) || defined(__x86_64__)))
-		inline_always umint fg_GetThreadPointer();
+		DMibCastsAwayConst inline_always umint fg_GetThreadPointer();
 #endif
 
 		DMibCastsAwayConst inline_always umint fg_GetThreadSelf();
