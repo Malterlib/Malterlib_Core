@@ -140,6 +140,9 @@
 // DMibWaitsForCompletion: a member function of a result (a future, a bound actor call) that returns only after its object has
 //   completed, like f_CallSync without a timeout: a closure given to a DMibRunsGivenFunctionBeforeCompletion parameter of the call
 //   that made the result has run to completion when such a member is called on the result in the same full expression.
+// DMibNotCoroutine: a function whose result has a promise (a TCFuture, a TCWrapped) but that is no coroutine, it only gives the result:
+//   what it and its parameters are declared is credited, like DMibRunsGivenFunctionInPlace. Without it such a function is taken to be
+//   a coroutine, which returns at its first suspension. Checked where it is defined: no co_await, co_yield or co_return in its body.
 // DMibRunsGivenFunctionToCompletion: a parameter that the function calls and, when the call gives a future or is a coroutine, waits
 //   for to finish before it returns, like a test framework running an asynchronous category: a coroutine closure given to it
 //   does not outlive the call.
@@ -229,6 +232,7 @@
 #	define DMibForwardsArgument [[clang::annotate("malterlib-forwards-argument")]]
 #	define DMibReleasesOwned [[clang::annotate("malterlib-releases-owned")]]
 #	define DMibWaitsForCompletion [[clang::annotate("malterlib-waits-for-completion")]]
+#	define DMibNotCoroutine [[clang::annotate("malterlib-not-coroutine")]]
 #	define DMibRunsGivenFunctionToCompletion [[clang::annotate("malterlib-runs-given-function-to-completion")]]
 #	define DMibFreshStorage [[clang::annotate("malterlib-fresh-storage")]]
 #	define DMibAdvancesWithin [[clang::annotate("malterlib-advances-within")]]
@@ -297,6 +301,7 @@
 #	define DMibForwardsArgument
 #	define DMibReleasesOwned
 #	define DMibWaitsForCompletion
+#	define DMibNotCoroutine
 #	define DMibRunsGivenFunctionToCompletion
 #	define DMibFreshStorage
 #	define DMibAdvancesWithin
