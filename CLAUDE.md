@@ -908,9 +908,10 @@ creation or the priority of Linux daemons.
 
 ### Unix Permissions on Windows
 
-The permissions given with `EFileAttrib_UnixAttributesValid` decide who can use a file on Windows too, through its
-access control list, unless the target of the program sets `MalterlibWindowsUnixPermissions false`. Read
-`Documentation/WindowsUnixPermissions.md` before changing them, or when a program runs both elevated and not.
+On Windows, `EFileAttrib_UnixAttributesValid` applies Unix permission bits through the file's access control list.
+Changing the owner or group with `CFile::fs_SetOwner` or `CFile::fs_SetGroup` can also change access.
+Read `Documentation/WindowsUnixPermissions.md` before changing permissions or sharing files between elevated and
+unelevated processes. An executable can opt out with `MalterlibWindowsUnixPermissions false`.
 
 ## Platform-Specific Implementation
 

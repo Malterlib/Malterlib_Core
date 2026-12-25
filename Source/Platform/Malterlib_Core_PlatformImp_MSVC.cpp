@@ -9,6 +9,7 @@
 
 #include <Mib/Core/Core>
 #include <Mib/Core/IoStream>
+#include <Mib/Core/OnScopeExitCatch>
 
 #include "Malterlib_Core_PlatformImp_MSVC_WindowsDefines.h"
 #include "Malterlib_Core_PlatformImp_Windows_CrossModule.h"
@@ -4145,7 +4146,16 @@ EFileSystemFeature NSys::NFile::fg_GetFileSystemFeatures()
 namespace
 {
 	template <typename tf_CWinStr, typename tf_CStr, bool tf_bThrow>
-	EFileAttrib fg_GetAttributesInternalWithAttribs(ch16 const *_pFileName, uint32 _FileAttribs, bool _bUnixPermissions = true);
+	auto fg_GetAttributesInternalWithAttribs
+		(
+			ch16 const *_pFileName
+			, uint32 _FileAttribs
+			, bool _bUnixPermissions = true
+			, bool _bFollowLinks = false
+			, NMib::NPlatform::CUnixPermissionsFile const *_pFile = nullptr
+		)
+		-> EFileAttrib
+	;
 
 	// Stored modes can be stale once the ACL controls access.
 	EFileAttrib fg_GetStoredAttributes(EFileAttrib _Attributes)
@@ -4182,7 +4192,7 @@ bool NSys::NFile::fg_FileExists(CStr const &_FileName, EFileAttrib _AttribMask)
 		if (Attribs == INVALID_FILE_ATTRIBUTES)
 			return false;
 
-		auto MalterlibAttribs = fg_GetAttributesInternalWithAttribs<CWStr, CStr, false>(Temp, Attribs, (_AttribMask & EFileAttrib_AllUnixPermissions) != 0);
+		auto MalterlibAttribs = fg_GetAttributesInternalWithAttribs<CWStr, CStr, false>(Temp, Attribs, (_AttribMask & EFileAttrib_AllUnixPermissions) != 0, true);
 
 		return (_AttribMask & MalterlibAttribs) != EFileAttrib_None;
 	}
@@ -4213,7 +4223,7 @@ bool NSys::NFile::fg_FileExists(CStrNonTracked const &_FileName, EFileAttrib _At
 		if (Attribs == INVALID_FILE_ATTRIBUTES)
 			return false;
 
-		auto MalterlibAttribs = fg_GetAttributesInternalWithAttribs<CWStrNonTracked, CStrNonTracked, false>(Temp, Attribs, (_AttribMask & EFileAttrib_AllUnixPermissions) != 0);
+		auto MalterlibAttribs = fg_GetAttributesInternalWithAttribs<CWStrNonTracked, CStrNonTracked, false>(Temp, Attribs, (_AttribMask & EFileAttrib_AllUnixPermissions) != 0, true);
 
 		return (_AttribMask & MalterlibAttribs) != EFileAttrib_None;
 	}
@@ -4273,7 +4283,27 @@ ECheckFileRights NSys::NFile::fg_CheckFileRights(CStr const &_File, NMib::NFile:
 namespace
 {
 	template <typename tf_CWinStr, typename tf_CStr, bool tf_bOnLink = false>
-	void fg_SetAttributesInternal(ch16 const *_pFileName, EFileAttrib _Attributes);
+	void fg_SetAttributesInternal(ch16 const *_pFileName, EFileAttrib _Attributes, HANDLE _pOpenFile = nullptr);
+	bool fg_FinishCreatedFile(HANDLE _pFile, DWORD _Access, NMib::NPlatform::CUnixPermissionsSecurity const &_Security, EFileAttrib _Attributes);
+
+	// A path may name a link even when the open handle refers to its target.
+	bool fg_IsOpenLink(HANDLE _pFile)
+	{
+		FILE_ATTRIBUTE_TAG_INFO Info{};
+		return GetFileInformationByHandleEx(_pFile, FileAttributeTagInfo, &Info, sizeof(Info))
+			&& (Info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+			&& IsReparseTagNameSurrogate(Info.ReparseTag)
+		;
+	}
+
+	template <typename tf_CWinStr, typename tf_CStr>
+	void fg_SetAttributesOfOpenFile(HANDLE _pFile, ch16 const *_pFileName, EFileAttrib _Attributes)
+	{
+		if (fg_IsOpenLink(_pFile))
+			fg_SetAttributesInternal<tf_CWinStr, tf_CStr, true>(_pFileName, _Attributes, _pFile);
+		else
+			fg_SetAttributesInternal<tf_CWinStr, tf_CStr>(_pFileName, _Attributes, _pFile);
+	}
 }
 
 template <typename tf_CWinStr, typename tf_CErrorStr, typename tf_CStr>
@@ -4377,6 +4407,7 @@ void *fg_OpenHelper(tf_CStr const &_FileName, NMib::NFile::EFileOpen _OpenFlags,
 	}
 
 	void *pFile = CreateFileW(FileName, OpenFlags, ShareFlags, SecurityAttributes.lpSecurityDescriptor ? &SecurityAttributes : nullptr, CreateDisposition, FlagsAndAttribs, nullptr);
+	bool bCreatedWithMode = SecurityAttributes.lpSecurityDescriptor && (CreateDisposition == CREATE_NEW || GetLastError() != ERROR_ALREADY_EXISTS);
 
 	if (pFile == INVALID_HANDLE_VALUE)
 	{
@@ -4406,8 +4437,8 @@ void *fg_OpenHelper(tf_CStr const &_FileName, NMib::NFile::EFileOpen _OpenFlags,
 	pNewFile->m_pFile = pFile;
 	pNewFile->m_Flags = _OpenFlags;
 
-	if (_Attributes != EFileAttrib_None)
-		fg_SetAttributesInternal<tf_CWinStr, tf_CStr>(pNewFile->f_GetName(), _Attributes);
+	if (_Attributes != EFileAttrib_None && !(bCreatedWithMode && fg_FinishCreatedFile(pFile, OpenFlags, Security, _Attributes)))
+		fg_SetAttributesOfOpenFile<tf_CWinStr, tf_CStr>(pFile, pNewFile->f_GetName(), _Attributes);
 
 	CloseFile.f_Clear();
 
@@ -4633,43 +4664,128 @@ namespace
 		}
 	}
 
-	template <typename tf_CWinStr, typename tf_CStr, bool tf_bOnLink>
-	void fg_SetAttributesInternal(ch16 const *_pFileName, EFileAttrib _Attributes)
+	void fg_SplitAttributes(EFileAttrib _Attributes, uint32 &o_FileAttribs, EFileAttrib &o_ExtraAttributes)
 	{
-		EFileAttrib ExtraAttributes = fg_GetStoredAttributes(_Attributes);
+		o_ExtraAttributes = fg_GetStoredAttributes(_Attributes);
 
-		ExtraAttributes &= ~NMib::NFile::EFileAttrib_File;
+		o_ExtraAttributes &= ~NMib::NFile::EFileAttrib_File;
 
 		if (!(_Attributes & EFileAttrib_EmulatedLink))
 		{
-			ExtraAttributes &= ~NMib::NFile::EFileAttrib_Directory;
-			ExtraAttributes &= ~NMib::NFile::EFileAttrib_Link;
+			o_ExtraAttributes &= ~NMib::NFile::EFileAttrib_Directory;
+			o_ExtraAttributes &= ~NMib::NFile::EFileAttrib_Link;
 		}
 
-		uint32 FileAttribs = 0;
+		o_FileAttribs = 0;
 		if (_Attributes & NMib::NFile::EFileAttrib_Hidden)
 		{
-			ExtraAttributes &= ~NMib::NFile::EFileAttrib_Hidden;
-			FileAttribs |= FILE_ATTRIBUTE_HIDDEN;
+			o_ExtraAttributes &= ~NMib::NFile::EFileAttrib_Hidden;
+			o_FileAttribs |= FILE_ATTRIBUTE_HIDDEN;
 		}
 		if (_Attributes & NMib::NFile::EFileAttrib_ReadOnly)
 		{
-			ExtraAttributes &= ~NMib::NFile::EFileAttrib_ReadOnly;
-			FileAttribs |= FILE_ATTRIBUTE_READONLY;
+			o_ExtraAttributes &= ~NMib::NFile::EFileAttrib_ReadOnly;
+			o_FileAttribs |= FILE_ATTRIBUTE_READONLY;
 		}
 		if (_Attributes & NMib::NFile::EFileAttrib_System)
 		{
-			ExtraAttributes &= ~NMib::NFile::EFileAttrib_System;
-			FileAttribs |= FILE_ATTRIBUTE_SYSTEM;
+			o_ExtraAttributes &= ~NMib::NFile::EFileAttrib_System;
+			o_FileAttribs |= FILE_ATTRIBUTE_SYSTEM;
 		}
 		if (_Attributes & NMib::NFile::EFileAttrib_Archive)
 		{
-			ExtraAttributes &= ~NMib::NFile::EFileAttrib_Archive;
-			FileAttribs |= FILE_ATTRIBUTE_ARCHIVE;
+			o_ExtraAttributes &= ~NMib::NFile::EFileAttrib_Archive;
+			o_FileAttribs |= FILE_ATTRIBUTE_ARCHIVE;
 		}
+	}
+
+	// Changing native flags through the handle requires FILE_WRITE_ATTRIBUTES.
+	bool fg_SetFileAttributesOfHandle(NMib::NPlatform::CUnixPermissionsFile &_File, uint32 _FileAttribs)
+	{
+		// FILE_ATTRIBUTE_NORMAL represents an empty set of flags.
+		constexpr DWORD c_Fixed
+			= FILE_ATTRIBUTE_NORMAL
+			| FILE_ATTRIBUTE_DIRECTORY
+			| FILE_ATTRIBUTE_REPARSE_POINT
+			| FILE_ATTRIBUTE_SPARSE_FILE
+			| FILE_ATTRIBUTE_COMPRESSED
+			| FILE_ATTRIBUTE_ENCRYPTED
+			| FILE_ATTRIBUTE_INTEGRITY_STREAM
+		;
+		if ((_File.m_Attributes & ~c_Fixed) == (_FileAttribs & ~c_Fixed))
+			return true;
+
+		FILE_BASIC_INFO Info{}; // Zero timestamps leave the file times unchanged.
+		Info.FileAttributes = _FileAttribs ? _FileAttribs : FILE_ATTRIBUTE_NORMAL;
+
+		if (!SetFileInformationByHandle(_File.m_pFile, FileBasicInfo, &Info, sizeof(Info)))
+			return false;
+		_File.m_Attributes = (_File.m_Attributes & c_Fixed & ~DWORD(FILE_ATTRIBUTE_NORMAL)) | _FileAttribs;
+
+		return true;
+	}
+
+	// Return false if the creation handle alone cannot finish the attribute update.
+	bool fg_FinishCreatedFile(HANDLE _pFile, DWORD _Access, NMib::NPlatform::CUnixPermissionsSecurity const &_Security, EFileAttrib _Attributes)
+	{
+		uint32 FileAttribs;
+		EFileAttrib ExtraAttributes;
+		fg_SplitAttributes(_Attributes, FileAttribs, ExtraAttributes);
+
+		NMib::NPlatform::CUnixPermissionsFile File;
+		return !ExtraAttributes
+			&& (_Access & FILE_WRITE_ATTRIBUTES)
+			&& File.f_Borrow(_pFile, _Access) == ERROR_SUCCESS
+			&& _Security.f_IsAppliedTo(File, _Attributes)
+			&& fg_SetFileAttributesOfHandle(File, FileAttribs)
+		;
+	}
+
+	template <typename tf_CStr>
+	void fg_CheckSetPermissions(ch16 const *_pFileName, DWORD _Error)
+	{
+		if (!_Error)
+			return;
+
+		DMibErrorFile
+			(
+				(typename tf_CStr::CFormat("Could not update the Windows access control list for '{}' ({})") << _pFileName << NMib::NPlatform::fg_UnixPermissions_GetErrorStr(_Error))
+				.f_GetStr()
+			)
+		;
+	}
+
+	template <typename tf_CWinStr, typename tf_CStr, bool tf_bOnLink>
+	void fg_SetAttributesInternal(ch16 const *_pFileName, EFileAttrib _Attributes, HANDLE _pOpenFile)
+	{
+		uint32 FileAttribs;
+		EFileAttrib ExtraAttributes;
+		fg_SplitAttributes(_Attributes, FileAttribs, ExtraAttributes);
+
+		using NMib::NPlatform::CUnixPermissionsFile;
+		using EStream = CUnixPermissionsFile::EStream;
+
+		CUnixPermissionsFile File;
+		bool bUseHandle = false;
+		if (NMib::NPlatform::g_bUnixPermissions)
+		{
+			// f_Open may have followed a native link. Compare IDs against the same target.
+			auto Follow = _pOpenFile && !tf_bOnLink ? CUnixPermissionsFile::EFollow::mc_All : CUnixPermissionsFile::EFollow::mc_None;
+			DWORD Access = READ_CONTROL | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES | ((_Attributes & EFileAttrib_UnixAttributesValid) ? WRITE_DAC : 0);
+			bUseHandle = !File.f_Open(_pFileName, Access, Follow) && (File.m_Access & FILE_WRITE_ATTRIBUTES) && (!File.f_IsReparsePoint() || (tf_bOnLink && File.f_IsNativeLink()));
+		}
+		if (_pOpenFile && File.m_pFile != INVALID_HANDLE_VALUE && !File.f_IsSameFile(_pOpenFile))
+			DMibErrorFile((typename tf_CStr::CFormat("Could not set attributes for '{}'. The file identifiers differ.") << _pFileName).f_GetStr());
+
+		auto fSetFileAttributes = [&](uint32 _FileAttribs) -> bool
+			{
+				return bUseHandle ? fg_SetFileAttributesOfHandle(File, _FileAttribs) : SetFileAttributesW(_pFileName, _FileAttribs);
+			}
+		;
 
 		tf_CWinStr ExtendedAttribName;
 		bool bChangesStream = false;
+		EStream Stream = EStream::mc_Unknown;
 		if (!tf_bOnLink && CFile::CSetAttributeEmulationScope::fs_IsEmulationEnabled())
 		{
 			tf_CWinStr OriginalFileName(_pFileName);
@@ -4678,7 +4794,11 @@ namespace
 			if (OriginalFileName.f_GetLen() < 260 && ExtendedAttribName.f_GetLen() >= 260)
 				ExtendedAttribName = NFile::NPlatform::fg_ConvertToWindowsPathLocal(NFile::NPlatform::fg_ConvertFromWindowsPathInternal<tf_CWinStr>(ExtendedAttribName));
 
-			bChangesStream = ExtraAttributes || GetFileAttributesW(ExtendedAttribName) != INVALID_FILE_ATTRIBUTES;
+			if (bUseHandle)
+				Stream = File.f_FindStream(NMib::NPlatform::gc_AttributeStream);
+			if (Stream == EStream::mc_Unknown)
+				Stream = GetFileAttributesW(ExtendedAttribName) != INVALID_FILE_ATTRIBUTES ? EStream::mc_Exists : EStream::mc_Missing;
+			bChangesStream = ExtraAttributes || Stream == EStream::mc_Exists;
 		}
 
 		// Read-only can block both writes and deletions of the attribute stream.
@@ -4689,29 +4809,90 @@ namespace
 		if (!FileAttribs)
 			FileAttribs = FILE_ATTRIBUTE_NORMAL;
 
-		if (!SetFileAttributesW(_pFileName, FileAttribs))
-			DMibErrorFile((typename tf_CStr::CFormat("Windows returned an error from SetFileAttributesW({}): {}") << _pFileName << NMib::NPlatform::fg_Win32_GetLastErrorStr()).f_GetStr());
+		if (!fSetFileAttributes(FileAttribs))
+		{
+			DMibErrorFile
+				(
+					(typename tf_CStr::CFormat("Could not set file attributes for '{}'. Windows reported error {}") << _pFileName << NMib::NPlatform::fg_Win32_GetLastErrorStr()).f_GetStr()
+				)
+			;
+		}
 
-		if constexpr (tf_bOnLink)
-			return;
+		using ELinkType = NMib::NPlatform::EUnixPermissionsLink;
+		// A stream update may need a temporary mode even when the caller supplied none.
+		bool bSetModeOnHandle = bUseHandle && (!bChangesStream || (File.m_Access & WRITE_DAC));
+		bool bStreamUpdated = false; // The handle can reuse the new link type when setting the final mode.
+		auto fSetPermissionsAs = [&](EFileAttrib _Permissions, ELinkType _Link)
+			{
+				if (!(_Permissions & EFileAttrib_UnixAttributesValid) || !NMib::NPlatform::g_bUnixPermissions)
+					return;
 
+				DWORD Error;
+				if (bSetModeOnHandle)
+					Error = NMib::NPlatform::fg_UnixPermissions_Set(File, _pFileName, _Permissions, _Link);
+				else
+					Error = NMib::NPlatform::fg_UnixPermissions_Set(_pFileName, _Permissions, _Link, _pOpenFile);
+				fg_CheckSetPermissions<tf_CStr>(_pFileName, Error);
+			}
+		;
+		auto fGetLinkOfHandle = [&]() -> ELinkType
+			{
+				if (Stream == EStream::mc_Unknown)
+					return NMib::NPlatform::fg_UnixPermissions_GetLink(File, _pFileName);
+
+				return NMib::NPlatform::fg_UnixPermissions_GetLink(File, _pFileName, Stream);
+			}
+		;
 		auto fSetPermissions = [&](EFileAttrib _Permissions)
 			{
 				if (!(_Permissions & EFileAttrib_UnixAttributesValid) || !NMib::NPlatform::g_bUnixPermissions)
 					return;
 
-				if (DWORD Error = NMib::NPlatform::fg_UnixPermissions_Set(_pFileName, _Permissions))
+				// A temporary DACL for a new link must already omit group and other write access.
+				ELinkType Link = NMib::NPlatform::fg_UnixPermissions_LinkFromFlags(bChangesStream ? ExtraAttributes : EFileAttrib_None);
+				if (Link == ELinkType::mc_None && bSetModeOnHandle)
+					fSetPermissionsAs(_Permissions, bStreamUpdated ? Link : fGetLinkOfHandle());
+				else if (Link == ELinkType::mc_None)
+					fg_CheckSetPermissions<tf_CStr>(_pFileName, NMib::NPlatform::fg_UnixPermissions_SetMode(_pFileName, _Permissions, tf_bOnLink, EFileAttrib_None, _pOpenFile));
+				else
+					fSetPermissionsAs(_Permissions, Link);
+			}
+		;
+
+		auto fGetPermissions = [&](EFileAttrib &o_Permissions) -> DWORD
+			{
+				return bUseHandle ? NMib::NPlatform::fg_UnixPermissions_Get(File, o_Permissions) : NMib::NPlatform::fg_UnixPermissions_Get(_pFileName, o_Permissions);
+			}
+		;
+
+		if constexpr (tf_bOnLink)
+		{
+			fSetPermissions(_Attributes);
+
+			return;
+		}
+
+		EFileAttrib FinalPermissions = _Attributes;
+		bool bTemporaryPermissions = false;
+		bool bTemporarilyWritable = bReadOnlyLast;
+		bool bStreamWritten = false;
+		ELinkType PreviousLink = ELinkType::mc_None;
+		EFileAttrib PreviousPermissions = EFileAttrib_None;
+		// This cleanup guard must work before the memory manager is ready.
+		auto RestorePermissions = g_OnScopeExit / [&]
+			{
+				try
 				{
-					DMibErrorFile
-						(
-							(
-								typename tf_CStr::CFormat("Could not update the Windows access control list for '{}' (error {})")
-								<< _pFileName
-								<< NMib::NPlatform::fg_Win32_GetLastErrorStr(Error)
-							)
-							.f_GetStr()
-						)
-					;
+					if (bTemporarilyWritable)
+						fSetFileAttributes(FileAttribs | FILE_ATTRIBUTE_READONLY);
+					// A failed conversion must not leave the link marker on an ordinary file.
+					if (bTemporaryPermissions && bStreamWritten)
+						fSetPermissions(FinalPermissions);
+					else if (bTemporaryPermissions)
+						fSetPermissionsAs(PreviousPermissions, PreviousLink);
+				}
+				catch (NException::CException const &)
+				{
 				}
 			}
 		;
@@ -4720,17 +4901,55 @@ namespace
 		{
 			CMalterlibExtendedAttributes NewAttribs;
 			NewAttribs.m_ExtendedAttributes = ExtraAttributes;
-			if (!fg_HasStoredAttributes(tf_CStr(ExtendedAttribName), NewAttribs))
+			if (Stream == EStream::mc_Missing || !fg_HasStoredAttributes(tf_CStr(ExtendedAttribName), NewAttribs))
 			{
-				// The requested mode could prevent the owner from writing the attribute stream.
-				fSetPermissions(_Attributes | EFileAttrib_UserWrite);
+				auto fWriteStream = [&]
+					{
+						TCBinaryStreamFile<> Stream;
+						Stream.f_Open(tf_CStr(ExtendedAttribName), EFileOpen_Write | EFileOpen_ShareAll | EFileOpen_RawFileName);
+						Stream << NewAttribs;
+						Stream.f_Close(); // The file destructor suppresses flush errors.
+					}
+				;
 
-				TCBinaryStreamFile<> Stream;
-				Stream.f_Open(tf_CStr(ExtendedAttribName), EFileOpen_Write | EFileOpen_ShareAll | EFileOpen_RawFileName);
-				Stream << NewAttribs;
+				// The file cache also needs read access.
+				constexpr EFileAttrib c_Needed = EFileAttrib_UserRead | EFileAttrib_UserWrite;
+				bool bWritten = false;
+				if (!(_Attributes & EFileAttrib_UnixAttributesValid))
+				{
+					// The caller may be able to write the stream without permission to change the DACL.
+					try
+					{
+						fWriteStream();
+						bWritten = true;
+					}
+					catch (CExceptionFile const &)
+					{
+						EFileAttrib Current = EFileAttrib_None;
+						if (!NMib::NPlatform::g_bUnixPermissions || fGetPermissions(Current) != ERROR_SUCCESS || (Current & c_Needed) == c_Needed)
+							throw;
+						FinalPermissions = Current | EFileAttrib_UnixAttributesValid;
+					}
+				}
+				if (!bWritten)
+				{
+					if (NMib::NPlatform::g_bUnixPermissions)
+					{
+						PreviousLink = bUseHandle ? fGetLinkOfHandle() : NMib::NPlatform::fg_UnixPermissions_GetLink(_pFileName, true);
+						if (fGetPermissions(PreviousPermissions) == ERROR_SUCCESS)
+							PreviousPermissions |= EFileAttrib_UnixAttributesValid;
+						else
+							PreviousPermissions = EFileAttrib_UnixAttributesValid | EFileAttrib_UserRead | EFileAttrib_UserWrite;
+					}
+					bTemporaryPermissions = true;
+					fSetPermissions(FinalPermissions | c_Needed);
+					fWriteStream();
+					bStreamWritten = true;
+					bStreamUpdated = true;
+				}
 			}
 		}
-		else if (bChangesStream && !DeleteFileW(NFile::NPlatform::fg_ConvertToWindowsPathLocal(ExtendedAttribName)))
+		else if (bChangesStream && !DeleteFileW(ExtendedAttribName))
 		{
 			// A concurrent deletion can yield access denied even when the stream is already gone.
 			DWORD Error = GetLastError();
@@ -4742,29 +4961,106 @@ namespace
 					)
 				;
 			}
+
+			// The stream can be missing on a native link while its target still has emulated link flags.
+			Stream = EStream::mc_Unknown;
+			bChangesStream = false;
 		}
+
+		bStreamUpdated = bChangesStream;
 
 		if (bReadOnlyLast)
 		{
 			if (FileAttribs == FILE_ATTRIBUTE_NORMAL)
 				FileAttribs = 0;
 			FileAttribs |= FILE_ATTRIBUTE_READONLY;
-			if (!SetFileAttributesW(_pFileName, FileAttribs))
+			if (!fSetFileAttributes(FileAttribs))
 			{
 				DMibErrorFile
 					(
-						(typename tf_CStr::CFormat("Windows returned an error from SetFileAttributesW({}): {}") << _pFileName << NMib::NPlatform::fg_Win32_GetLastErrorStr()).f_GetStr()
+						(typename tf_CStr::CFormat("Could not set file attributes for '{}'. Windows reported error {}") << _pFileName << NMib::NPlatform::fg_Win32_GetLastErrorStr())
+						.f_GetStr()
 					)
 				;
 			}
 		}
 
+		bTemporarilyWritable = false;
+
 		// The final mode can revoke access needed to update the attribute stream.
-		fSetPermissions(_Attributes);
+		fSetPermissions(FinalPermissions);
+
+		if (bChangesStream && NMib::NPlatform::g_bUnixPermissions)
+		{
+			// A caller who can write the stream may lack WRITE_DAC to update the link marker and grants.
+			using namespace NMib::NPlatform;
+			CUnixPermissionsFile Opened;
+			if (!bUseHandle && Opened.f_Open(_pFileName, READ_CONTROL | FILE_READ_ATTRIBUTES, CUnixPermissionsFile::EFollow::mc_All))
+				Opened.f_Close();
+			CUnixPermissionsFile &Current = bUseHandle ? File : Opened;
+
+			EFileAttrib Marked = fg_UnixPermissions_GetEmulatedLinkFlags(Current);
+			EFileAttrib Permissions = EFileAttrib_None;
+			auto Link = fg_UnixPermissions_LinkFromFlags(ExtraAttributes);
+			bool bExplicitMode = Marked || (Link != EUnixPermissionsLink::mc_None && fg_UnixPermissions_HasExplicit(Current));
+			if (bExplicitMode && fg_UnixPermissions_LinkFromFlags(Marked) != Link && fg_UnixPermissions_Get(Current, Permissions) == ERROR_SUCCESS)
+				fg_UnixPermissions_Set(_pFileName, Permissions, Link, _pOpenFile);
+		}
+
+		bTemporaryPermissions = false;
+	}
+
+	// An interrupted write can leave an empty stream. The DACL may still identify the link.
+	template <typename tf_CWinStr, typename tf_CStr>
+	EFileAttrib fg_ReadStoredAttributes(ch16 const *_pFileName, NMib::NPlatform::CUnixPermissionsFile::EStream _Stream = NMib::NPlatform::CUnixPermissionsFile::EStream::mc_Unknown)
+	{
+		// The stream suffix alone can push a path past MAX_PATH.
+		auto fConvertLong = [](tf_CWinStr const &_Path) -> tf_CWinStr
+			{
+				if (_Path.f_GetLen() < 260)
+					return _Path;
+
+				return NFile::NPlatform::fg_ConvertToWindowsPathLocal(NFile::NPlatform::fg_ConvertFromWindowsPathInternal<tf_CWinStr>(_Path));
+			}
+		;
+		tf_CWinStr FileName = fConvertLong(tf_CWinStr(_pFileName));
+		tf_CWinStr ExtendedAttribName = FileName + ":IdsExtAttribs:$DATA";
+		if (FileName.f_GetLen() < 260)
+			ExtendedAttribName = fConvertLong(ExtendedAttribName);
+
+		using EStream = NMib::NPlatform::CUnixPermissionsFile::EStream;
+		if (_Stream == EStream::mc_Missing || (_Stream == EStream::mc_Unknown && GetFileAttributesW(ExtendedAttribName) == INVALID_FILE_ATTRIBUTES))
+			return EFileAttrib_None;
+
+		try
+		{
+			TCBinaryStreamFile<> Stream;
+			Stream.f_Open(tf_CStr(ExtendedAttribName), EFileOpen_Read | EFileOpen_ShareAll | EFileOpen_RawFileName);
+			if (Stream.f_GetLength())
+			{
+				CMalterlibExtendedAttributes Attributes;
+				Stream >> Attributes;
+
+				return fg_GetStoredAttributes(Attributes.m_ExtendedAttributes);
+			}
+		}
+		catch (CExceptionFile const &)
+		{
+		}
+
+		return NMib::NPlatform::g_bUnixPermissions ? NMib::NPlatform::fg_UnixPermissions_GetEmulatedLinkFlags(FileName) : EFileAttrib_None;
 	}
 
 	template <typename tf_CWinStr, typename tf_CStr, bool tf_bThrow>
-	EFileAttrib fg_GetAttributesInternalWithAttribs(ch16 const *_pFileName, uint32 _FileAttribs, bool _bUnixPermissions)
+	auto fg_GetAttributesInternalWithAttribs
+		(
+			ch16 const *_pFileName
+			, uint32 _FileAttribs
+			, bool _bUnixPermissions
+			, bool _bFollowLinks
+			, NMib::NPlatform::CUnixPermissionsFile const *_pFile // Optional handle opened without following the final reparse point.
+		)
+		-> EFileAttrib
 	{
 		if (_FileAttribs == INVALID_FILE_ATTRIBUTES)
 		{
@@ -4796,44 +5092,47 @@ namespace
 		if (_FileAttribs & FILE_ATTRIBUTE_ARCHIVE)
 			MalterlibAttr |= NMib::NFile::EFileAttrib_Archive;
 
+		tf_CWinStr FileName(_pFileName);
+		if (FileName.f_GetLen() >= 260)
+			FileName = NFile::NPlatform::fg_ConvertToWindowsPathLocal(NFile::NPlatform::fg_ConvertFromWindowsPathInternal<tf_CWinStr>(FileName));
+
+		using CUnixPermissionsFile = NMib::NPlatform::CUnixPermissionsFile;
+		bool bReadPermissions = _bUnixPermissions && NMib::NPlatform::g_bUnixPermissions;
+		CUnixPermissionsFile File;
+		if (!_pFile && bReadPermissions && !File.f_Open(FileName, READ_CONTROL | FILE_READ_ATTRIBUTES, CUnixPermissionsFile::EFollow::mc_None, _FileAttribs))
+			_pFile = &File;
+
 		if (CFile::CSetAttributeEmulationScope::fs_IsEmulationEnabled())
 		{
-			tf_CWinStr OriginalFileName(_pFileName);
-			auto ExtendedAttribName = OriginalFileName + ":IdsExtAttribs:$DATA";
-			if (OriginalFileName.f_GetLen() < 260 && ExtendedAttribName.f_GetLen() >= 260)
-				ExtendedAttribName = NFile::NPlatform::fg_ConvertToWindowsPathLocal(NFile::NPlatform::fg_ConvertFromWindowsPathInternal<tf_CWinStr>(ExtendedAttribName));
-
-			uint32 Attribs = GetFileAttributesW(ExtendedAttribName);
-			if (Attribs != INVALID_FILE_ATTRIBUTES)
-			{
-				try
-				{
-					TCBinaryStreamFile<> Stream;
-					Stream.f_Open(tf_CStr(ExtendedAttribName), EFileOpen_Read | EFileOpen_ShareAll | EFileOpen_RawFileName);
-					if (Stream.f_GetLength())
-					{
-						CMalterlibExtendedAttributes OldAttribs;
-						Stream >> OldAttribs;
-
-						MalterlibAttr |= fg_GetStoredAttributes(OldAttribs.m_ExtendedAttributes);
-					}
-				}
-				catch (CExceptionFile const &)
-				{
-				}
-			}
+			auto Stream = _pFile ? _pFile->f_FindStream(NMib::NPlatform::gc_AttributeStream) : CUnixPermissionsFile::EStream::mc_Unknown;
+			MalterlibAttr |= fg_ReadStoredAttributes<tf_CWinStr, tf_CStr>(_pFileName, Stream);
 		}
 
-		if (_bUnixPermissions && NMib::NPlatform::g_bUnixPermissions)
+		if (bReadPermissions)
 		{
-			// Report 0777 for entries marked as links, including emulated links.
 			EFileAttrib Permissions = EFileAttrib_AllUnixPermissions;
-			if (!(MalterlibAttr & EFileAttrib_Link))
+			bool bIsReparsePoint = (_FileAttribs & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+			bool bIsEmulatedLink = (MalterlibAttr & EFileAttrib_Link) && !bIsReparsePoint;
+
+			// Following an emulated link here means reporting 0777 without resolving its stored path.
+			if (!bIsEmulatedLink || !_bFollowLinks)
 			{
-				tf_CWinStr FileName(_pFileName);
-				if (FileName.f_GetLen() >= 260)
-					FileName = NFile::NPlatform::fg_ConvertToWindowsPathLocal(NFile::NPlatform::fg_ConvertFromWindowsPathInternal<tf_CWinStr>(FileName));
-				if (NMib::NPlatform::fg_UnixPermissions_Get(FileName, Permissions) != ERROR_SUCCESS)
+				// Unix sockets are reparse points without a link target.
+				auto fIsNativeLink = [&]
+					{
+						return _pFile ? _pFile->f_IsNativeLink() : NMib::NPlatform::fg_UnixPermissions_IsNativeLink(FileName);
+					}
+				;
+				bool bOnLink = bIsEmulatedLink || (bIsReparsePoint && !_bFollowLinks && fIsNativeLink());
+				DWORD Error;
+				if (_pFile && (bOnLink || !bIsReparsePoint))
+					Error = NMib::NPlatform::fg_UnixPermissions_Get(*_pFile, Permissions);
+				else
+					Error = NMib::NPlatform::fg_UnixPermissions_Get(FileName, Permissions, bOnLink);
+				// For a missing target or a Unix socket, the link's own mode may be the only one we can read.
+				if (bIsReparsePoint && !bOnLink && (Error == ERROR_FILE_NOT_FOUND || Error == ERROR_PATH_NOT_FOUND || Error == ERROR_CANT_ACCESS_FILE))
+					Error = NMib::NPlatform::fg_UnixPermissions_Get(FileName, Permissions, true);
+				if (Error)
 					Permissions = EFileAttrib_None;
 			}
 			MalterlibAttr |= Permissions;
@@ -4843,9 +5142,93 @@ namespace
 	}
 
 	template <typename tf_CWinStr, typename tf_CStr, bool tf_bThrow>
-	EFileAttrib fg_GetAttributesInternal(ch16 const *_pFileName)
+	EFileAttrib fg_GetAttributesInternal(ch16 const *_pFileName, bool _bFollowLinks = false)
 	{
-		return fg_GetAttributesInternalWithAttribs<tf_CWinStr, tf_CStr, tf_bThrow>(_pFileName, GetFileAttributesW(_pFileName));
+		using CUnixPermissionsFile = NMib::NPlatform::CUnixPermissionsFile;
+		CUnixPermissionsFile File;
+		if (NMib::NPlatform::g_bUnixPermissions && !File.f_Open(_pFileName, READ_CONTROL | FILE_READ_ATTRIBUTES, CUnixPermissionsFile::EFollow::mc_None))
+			return fg_GetAttributesInternalWithAttribs<tf_CWinStr, tf_CStr, tf_bThrow>(_pFileName, File.m_Attributes, true, _bFollowLinks, &File);
+
+		return fg_GetAttributesInternalWithAttribs<tf_CWinStr, tf_CStr, tf_bThrow>(_pFileName, GetFileAttributesW(_pFileName), true, _bFollowLinks);
+	}
+}
+
+namespace NMib::NPlatform
+{
+	// An emulated link needs link permissions even when _bFollowLinks is true.
+	EUnixPermissionsLink fg_UnixPermissions_GetLink(ch16 const *_pPath, bool _bFollowLinks)
+	{
+		CUnixPermissionsFile File;
+		if (DWORD Error = File.f_Open(_pPath, FILE_READ_ATTRIBUTES, _bFollowLinks ? CUnixPermissionsFile::EFollow::mc_All : CUnixPermissionsFile::EFollow::mc_ExceptLinks))
+		{
+			bool bMissing = _bFollowLinks || Error == ERROR_FILE_NOT_FOUND || Error == ERROR_PATH_NOT_FOUND;
+			return bMissing ? EUnixPermissionsLink::mc_None : EUnixPermissionsLink::mc_Native;
+		}
+
+		return fg_UnixPermissions_GetLink(File, _pPath);
+	}
+
+	EUnixPermissionsLink fg_UnixPermissions_GetLink(CUnixPermissionsFile const &_File, ch16 const *_pPath)
+	{
+		if (_File.f_IsNativeLink())
+			return EUnixPermissionsLink::mc_Native;
+
+		return fg_UnixPermissions_GetLink(_File, _pPath, _File.f_FindStream(gc_AttributeStream));
+	}
+
+	EUnixPermissionsLink fg_UnixPermissions_GetLink(CUnixPermissionsFile const &_File, ch16 const *_pPath, CUnixPermissionsFile::EStream _Stream)
+	{
+		if (_File.f_IsNativeLink())
+			return EUnixPermissionsLink::mc_Native;
+		if (_File.f_IsReparsePoint() || _Stream == CUnixPermissionsFile::EStream::mc_Missing)
+			return EUnixPermissionsLink::mc_None;
+
+		CWStrNonTracked Path = _pPath; // Files can be opened before the memory manager is initialized.
+		if (_File.m_bFollowed)
+		{
+			// A native link can point to an emulated link with its own attribute stream.
+			DWORD nCharacters = GetFinalPathNameByHandleW(_File.m_pFile, nullptr, 0, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+			if (!nCharacters)
+				return EUnixPermissionsLink::mc_None;
+
+			CWStrNonTracked Target;
+			DWORD nWritten = GetFinalPathNameByHandleW(_File.m_pFile, Target.f_GetStr(nCharacters + 1), nCharacters, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+			if (!nWritten || nWritten >= nCharacters)
+				return EUnixPermissionsLink::mc_None;
+
+			Target.f_SetStrLen(nWritten);
+			Path = Target;
+		}
+
+		// The stored link flags affect permissions even when attribute emulation is disabled.
+		return fg_UnixPermissions_LinkFromFlags(fg_ReadStoredAttributes<CWStrNonTracked, CStrNonTracked>(Path, _Stream));
+	}
+}
+
+namespace
+{
+	// After a rename, reopening the original path could affect a different file.
+	template <typename tf_CWinStr>
+	tf_CWinStr fg_GetNameOfOpenFile(CWin32File &_File)
+	{
+		if (NMib::NPlatform::g_bUnixPermissions)
+		{
+			// A share may reject normalized names, and a volume may lack a drive letter.
+			for (DWORD Flags : {FILE_NAME_NORMALIZED | VOLUME_NAME_DOS, FILE_NAME_OPENED | VOLUME_NAME_DOS, FILE_NAME_OPENED | VOLUME_NAME_GUID})
+			{
+				DWORD nCharacters = GetFinalPathNameByHandleW(_File.m_pFile, nullptr, 0, Flags);
+				if (!nCharacters)
+					continue;
+
+				tf_CWinStr Path;
+				DWORD nWritten = GetFinalPathNameByHandleW(_File.m_pFile, Path.f_GetStr(nCharacters + 1), nCharacters, Flags);
+				Path.f_SetStrLen(nWritten < nCharacters ? nWritten : 0);
+				if (Path)
+					return Path;
+			}
+		}
+
+		return _File.f_GetName();
 	}
 }
 
@@ -4878,38 +5261,38 @@ void NSys::NFile::fg_SetAttributes(void *_pFile, EFileAttrib _Attributes)
 {
 	auto *pFile = ((CWin32File *)_pFile);
 	if (pFile->f_IsNonTracked())
-		fg_SetAttributesInternal<CWStrNonTracked, CStrNonTracked>(pFile->f_GetName(), _Attributes);
+		fg_SetAttributesOfOpenFile<CWStrNonTracked, CStrNonTracked>(pFile->m_pFile, fg_GetNameOfOpenFile<CWStrNonTracked>(*pFile), _Attributes);
 	else
-		fg_SetAttributesInternal<CWStr, CStr>(pFile->f_GetName(), _Attributes);
+		fg_SetAttributesOfOpenFile<CWStr, CStr>(pFile->m_pFile, fg_GetNameOfOpenFile<CWStr>(*pFile), _Attributes);
 }
 
 void NSys::NFile::fg_SetAttributes(NMib::NStr::CStr const &_FileName, EFileAttrib _Attributes)
 {
-	fg_SetAttributesInternal<CWStr, CStr>(NMib::NFile::NPlatform::fg_ConvertToWindowsPath(_FileName, false), _Attributes);
+	fg_SetAttributesInternal<CWStr, CStr>(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileName), _Attributes);
 }
 
 void NSys::NFile::fg_SetAttributesOnLink(NMib::NStr::CStr const &_FileName, EFileAttrib _Attributes)
 {
-	fg_SetAttributesInternal<CWStr, CStr, true>(NMib::NFile::NPlatform::fg_ConvertToWindowsPath(_FileName, false), _Attributes);
+	fg_SetAttributesInternal<CWStr, CStr, true>(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileName), _Attributes);
 }
 
 EFileAttrib NSys::NFile::fg_GetAttributes(void *_pFile)
 {
 	auto *pFile = ((CWin32File *)_pFile);
 	if (pFile->f_IsNonTracked())
-		return fg_GetAttributesInternal<CWStrNonTracked, CStrNonTracked, true>(pFile->f_GetName());
+		return fg_GetAttributesInternal<CWStrNonTracked, CStrNonTracked, true>(fg_GetNameOfOpenFile<CWStrNonTracked>(*pFile));
 	else
-		return fg_GetAttributesInternal<CWStr, CStr, true>(pFile->f_GetName());
+		return fg_GetAttributesInternal<CWStr, CStr, true>(fg_GetNameOfOpenFile<CWStr>(*pFile));
 }
 
 EFileAttrib NSys::NFile::fg_GetAttributes(NMib::NStr::CStr const &_FileName)
 {
-	return fg_GetAttributesInternal<CWStr, CStr, true>(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileName));
+	return fg_GetAttributesInternal<CWStr, CStr, true>(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileName), true);
 }
 
 EFileAttrib NSys::NFile::fg_GetAttributesOnLink(NMib::NStr::CStr const &_FileName)
 {
-	return fg_GetAttributes(_FileName);
+	return fg_GetAttributesInternal<CWStr, CStr, true>(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileName));
 }
 
 namespace NMib::NPlatform
@@ -5316,48 +5699,99 @@ bool NSys::NFile::fg_ChangeNotification_Supported()
 	return true;
 }
 
+namespace
+{
+	using NMib::NPlatform::EUnixPermissionsClass;
+
+	ch8 const *fg_GetClassName(EUnixPermissionsClass _Class)
+	{
+		return _Class == EUnixPermissionsClass::mc_User ? "owner" : "group";
+	}
+
+	CStr fg_GetAccountOfFile(ch16 const *_pPath, bool _bOnLink, EUnixPermissionsClass _Class)
+	{
+		if (!NMib::NPlatform::g_bUnixPermissions)
+			return {};
+
+		CStr Name;
+		if (DWORD Error = NMib::NPlatform::fg_UnixPermissions_GetAccount(_pPath, _bOnLink, _Class, Name))
+			DMibErrorFile("Could not read the {} of '{}' (error {})"_f << fg_GetClassName(_Class) << _pPath << NMib::NPlatform::fg_Win32_GetLastErrorStr(Error));
+
+		return Name;
+	}
+
+	void fg_SetAccountOfFile(ch16 const *_pPath, bool _bOnLink, EUnixPermissionsClass _Class, CStr const &_Name, HANDLE _pOpenFile = nullptr)
+	{
+		if (!NMib::NPlatform::g_bUnixPermissions)
+			return;
+
+		if (DWORD Error = NMib::NPlatform::fg_UnixPermissions_SetAccount(_pPath, _bOnLink, _Class, _Name, _pOpenFile))
+		{
+			DMibErrorFile
+				(
+					"Could not set the {} of '{}' to the Windows account '{}' ({})"_f << fg_GetClassName(_Class) << _pPath << _Name << NMib::NPlatform::fg_UnixPermissions_GetErrorStr(Error)
+				)
+			;
+		}
+	}
+}
+
+namespace
+{
+	void fg_SetAccountOfOpenFile(CWin32File &_File, EUnixPermissionsClass _Class, CStr const &_Name)
+	{
+		fg_SetAccountOfFile(fg_GetNameOfOpenFile<CWStr>(_File), fg_IsOpenLink(_File.m_pFile), _Class, _Name, _File.m_pFile);
+	}
+}
+
 NMib::NStr::CStr NSys::NFile::fg_GetOwnerOnLink(NMib::NStr::CStr const &_Path)
 {
-	return "";
+	return fg_GetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), true, EUnixPermissionsClass::mc_User);
 }
 
 NMib::NStr::CStr NSys::NFile::fg_GetGroupOnLink(NMib::NStr::CStr const &_Path)
 {
-	return "";
+	return fg_GetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), true, EUnixPermissionsClass::mc_Group);
 }
 
 CStr NSys::NFile::fg_GetOwner(CStr const &_Path)
 {
-	return "";
+	return fg_GetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), false, EUnixPermissionsClass::mc_User);
 }
 
 CStr NSys::NFile::fg_GetGroup(CStr const &_Path)
 {
-	return "";
+	return fg_GetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), false, EUnixPermissionsClass::mc_Group);
 }
 
 void NSys::NFile::fg_SetOwner(CStr const &_Path, CStr const &_Owner)
 {
+	fg_SetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), false, EUnixPermissionsClass::mc_User, _Owner);
 }
 
 void NSys::NFile::fg_SetGroup(CStr const &_Path, CStr const &_Group)
 {
+	fg_SetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), false, EUnixPermissionsClass::mc_Group, _Group);
 }
 
 void NSys::NFile::fg_SetOwner(void *_pFile, NMib::NStr::CStr const &_Owner)
 {
+	fg_SetAccountOfOpenFile(*(CWin32File *)_pFile, EUnixPermissionsClass::mc_User, _Owner);
 }
 
 void NSys::NFile::fg_SetGroup(void *_pFile, NMib::NStr::CStr const &_Group)
 {
+	fg_SetAccountOfOpenFile(*(CWin32File *)_pFile, EUnixPermissionsClass::mc_Group, _Group);
 }
 
 void NSys::NFile::fg_SetOwnerOnLink(CStr const &_Path, CStr const &_Owner)
 {
+	fg_SetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), true, EUnixPermissionsClass::mc_User, _Owner);
 }
 
 void NSys::NFile::fg_SetGroupOnLink(CStr const &_Path, CStr const &_Group)
 {
+	fg_SetAccountOfFile(NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_Path), true, EUnixPermissionsClass::mc_Group, _Group);
 }
 
 struct CWin32FileFind
@@ -5906,6 +6340,33 @@ namespace
 	}
 
 	template <typename tf_CWStr>
+	static CWindowsHandle fg_OpenForRenameOrDelete(tf_CWStr const &_WindowsFile, DWORD _Access = DELETE)
+	{
+		// File systems without reparse points can reject FILE_FLAG_OPEN_REPARSE_POINT.
+		for (DWORD Flags : {DWORD(FILE_FLAG_OPEN_REPARSE_POINT), DWORD(0)})
+		{
+			HANDLE pFile = CreateFileW
+				(
+					_WindowsFile
+					, _Access
+					, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+					, nullptr
+					, OPEN_EXISTING
+					, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS | Flags
+					, nullptr
+				)
+			;
+			if (pFile != INVALID_HANDLE_VALUE)
+				return pFile;
+
+			if (GetLastError() != ERROR_INVALID_PARAMETER)
+				break;
+		}
+
+		return {};
+	}
+
+	template <typename tf_CWStr>
 	static CWindowsHandle fg_PreparePosixSemanticsRenameOrDelete(tf_CWStr const &_WindowsFile)
 	{
 		if (NLocal::g_VersionInfo.dwBuildNumber < 14393) // Windows 10 RS1
@@ -5914,126 +6375,144 @@ namespace
 			return {};
 		}
 
-		CWindowsHandle FileHandle = CreateFileW
-			(
-				_WindowsFile
-				, DELETE
-				, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
-				, nullptr
-				, OPEN_EXISTING
-				, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT
-				, nullptr
-			)
-		;
-
-		if (FileHandle.m_pHandle == INVALID_HANDLE_VALUE)
-			return {};
-
-		return FileHandle;
+		return fg_OpenForRenameOrDelete(_WindowsFile);
 	}
 }
-
-#ifndef REPLACEFILE_IGNORE_ACL_ERRORS
-#	define REPLACEFILE_IGNORE_ACL_ERRORS 0x00000004 // NOLINT(malterlib-macro-naming)
-#endif
 
 #ifndef FILE_RENAME_IGNORE_READONLY_ATTRIBUTE
 #	define FILE_RENAME_IGNORE_READONLY_ATTRIBUTE 0x00000040 // NOLINT(malterlib-macro-naming)
 #endif
 
-template <typename tf_CWStr, bool tf_bThrowError, typename tf_CStr>
-static bool fg_DeleteGeneric(tf_CStr &_File);
+enum class ERenameOpenFile
+{
+	mc_Posix // Some file systems allow replacing an open file with POSIX semantics.
+	, mc_Replace
+	, mc_KeepExisting
+};
 
-static DWORD fg_AtomicReplaceImplementation(CStr const &_FileFrom, CStr const &_FileTo, bool _bRecursive)
+// The handle needs DELETE access.
+static bool fg_RenameOpenFile(HANDLE _pFile, CWStr const &_FileTo, ERenameOpenFile _Rename)
+{
+	umint SizeNeeded = sizeof(FILE_RENAME_INFO) + (_FileTo.f_GetLen() + 1) * sizeof(ch16);
+
+	TCVector<umint> Buffer;
+	Buffer.f_SetLen((SizeNeeded + sizeof(umint) - 1) / sizeof(umint));
+
+	FILE_RENAME_INFO *pRenameInfo = (FILE_RENAME_INFO *)Buffer.f_GetArray();
+
+	pRenameInfo->RootDirectory = NULL;
+	pRenameInfo->FileNameLength = _FileTo.f_GetLen() * sizeof(ch16);
+	pRenameInfo->Flags = 0;
+	fg_StrCopy(pRenameInfo->FileName, _FileTo.f_GetStr());
+
+	if (_Rename != ERenameOpenFile::mc_Posix)
+	{
+		pRenameInfo->ReplaceIfExists = _Rename == ERenameOpenFile::mc_Replace;
+		return SetFileInformationByHandle(_pFile, FileRenameInfo, pRenameInfo, SizeNeeded) != FALSE;
+	}
+
+	pRenameInfo->Flags = FILE_RENAME_FLAG_POSIX_SEMANTICS | FILE_RENAME_FLAG_REPLACE_IF_EXISTS;
+	if (NLocal::g_VersionInfo.dwBuildNumber >= 17763) // Windows 10 RS5
+		pRenameInfo->Flags |= FILE_RENAME_IGNORE_READONLY_ATTRIBUTE;
+
+	return SetFileInformationByHandle(_pFile, FILE_INFO_BY_HANDLE_CLASS(22) /*FileRenameInfoEx*/, pRenameInfo, SizeNeeded) != FALSE;
+}
+
+// Windows may allow renaming a file it refuses to replace.
+// Another process can claim the destination name between moves.
+static bool fg_ReplaceByMovingAway(CWStr const &_FileFrom, CWStr const &_FileTo, CStr const &_Destination)
+{
+	constexpr DWORD c_OldAccess = DELETE | FILE_READ_ATTRIBUTES;
+	CWindowsHandle NewHandle = fg_OpenForRenameOrDelete(_FileFrom);
+	CWindowsHandle OldHandle = fg_OpenForRenameOrDelete(_FileTo, c_OldAccess);
+	if (!NewHandle || !OldHandle)
+		return false;
+
+	// Cloud storage can mark a directory as a reparse point without making it a link.
+	NMib::NPlatform::CUnixPermissionsFile Destination;
+	if (Destination.f_Borrow(OldHandle.m_pHandle, c_OldAccess) != ERROR_SUCCESS || ((Destination.m_Attributes & FILE_ATTRIBUTE_DIRECTORY) && !Destination.f_IsNativeLink()))
+		return false;
+
+	CStr OldFile = "{}~{}.TMP"_f << _Destination << NCryptography::fg_FastRandomID();
+	auto OldFileW = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(OldFile);
+	auto fRename = [](HANDLE _pFile, CWStr const &_To) -> bool
+		{
+			return fg_RenameOpenFile(_pFile, _To, ERenameOpenFile::mc_Posix) || fg_RenameOpenFile(_pFile, _To, ERenameOpenFile::mc_Replace);
+		}
+	;
+	if (!fRename(OldHandle.m_pHandle, OldFileW))
+	{
+		if (!MoveFileExW(_FileTo, OldFileW, MOVEFILE_REPLACE_EXISTING))
+			return false;
+
+		// MoveFileExW may have moved a different file. Never reuse the original handle for cleanup or restoration.
+		CWindowsHandle MovedHandle = fg_OpenForRenameOrDelete(OldFileW, c_OldAccess);
+		fg_Swap(OldHandle.m_pHandle, MovedHandle.m_pHandle);
+	}
+
+	if (!fRename(NewHandle.m_pHandle, _FileTo) && !MoveFileExW(_FileFrom, _FileTo, MOVEFILE_REPLACE_EXISTING))
+	{
+		// Restoring the old name must not overwrite another file.
+		if (!fg_RenameOpenFile(OldHandle.m_pHandle, _FileTo, ERenameOpenFile::mc_KeepExisting))
+			MoveFileExW(OldFileW, _FileTo, 0);
+
+		return false;
+	}
+
+	// Cleanup failure does not undo the replacement.
+	if (!NMib::NPlatform::fg_SetPosixDeleteDisposition(OldHandle.m_pHandle))
+	{
+		if (Destination.m_Attributes & FILE_ATTRIBUTE_READONLY)
+			SetFileAttributesW(OldFileW, Destination.m_Attributes & ~FILE_ATTRIBUTE_READONLY);
+
+		FILE_DISPOSITION_INFO Disposition{.DeleteFile = TRUE};
+		SetFileInformationByHandle(OldHandle.m_pHandle, FileDispositionInfo, &Disposition, sizeof(Disposition));
+	}
+
+	return true;
+}
+
+void NSys::NFile::fg_AtomicReplace(CStr const &_FileFrom, CStr const &_FileTo)
 {
 	auto FileFrom = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileFrom);
+	auto FileTo = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileTo);
 	DWORD PosixReplaceError = 0;
 	if (auto FileHandle = fg_PreparePosixSemanticsRenameOrDelete(FileFrom))
 	{
-		auto FileTo = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileTo);
-
-		umint SizeNeeded = sizeof(FILE_RENAME_INFO) + (FileTo.f_GetLen() + 1) * sizeof(ch16);
-
-		TCVector<umint> Buffer;
-		Buffer.f_SetLen((SizeNeeded + sizeof(umint) - 1) / sizeof(umint));
-
-		FILE_RENAME_INFO *pRenameInfo = (FILE_RENAME_INFO *)Buffer.f_GetArray();
-
-		pRenameInfo->RootDirectory = NULL;
-		pRenameInfo->FileNameLength = FileTo.f_GetLen();
-		pRenameInfo->Flags = FILE_RENAME_FLAG_POSIX_SEMANTICS | FILE_RENAME_FLAG_REPLACE_IF_EXISTS;
-		if (NLocal::g_VersionInfo.dwBuildNumber >= 17763) // Windows 10 RS5
-			pRenameInfo->Flags |= FILE_RENAME_IGNORE_READONLY_ATTRIBUTE;
-
-		fg_StrCopy(pRenameInfo->FileName, FileTo.f_GetStr());
-
-		if (SetFileInformationByHandle(FileHandle.m_pHandle, FILE_INFO_BY_HANDLE_CLASS(22) /*FileRenameInfoEx*/, pRenameInfo, SizeNeeded))
-			return 0;
+		if (fg_RenameOpenFile(FileHandle.m_pHandle, FileTo, ERenameOpenFile::mc_Posix))
+			return;
 
 		PosixReplaceError = GetLastError();
-
-		if (_bRecursive)
-			return PosixReplaceError;
-
-		if (PosixReplaceError == ERROR_ACCESS_DENIED)
-		{
-			// Handle deletion of running executables
-			FileHandle.f_Clear();
-			CStr TempName = "{}~{}.TMP"_f << _FileTo << NCryptography::fg_FastRandomID();
-			if (auto Error = fg_AtomicReplaceImplementation(_FileTo, TempName, true); Error == 0)
-			{
-				if (auto Error = fg_AtomicReplaceImplementation(_FileFrom, _FileTo, true); Error == 0)
-				{
-					fg_DeleteGeneric<CWStr, false>(TempName); // Try to delete if possible, but don't throw on failure
-					return 0;
-				}
-			}
-		}
 	}
-	else if (_bRecursive)
-		return ERROR_INTERNAL_ERROR;
+
+	if (PosixReplaceError == ERROR_ACCESS_DENIED && fg_ReplaceByMovingAway(FileFrom, FileTo, _FileTo))
+		return;
 
 	if (!CFile::fs_FileExists(_FileTo))
 	{
 		CFile::fs_RenameFile(_FileFrom, _FileTo);
-		return 0;
+		return;
 	}
 
-	DWORD Flags = REPLACEFILE_IGNORE_MERGE_ERRORS;
-#ifdef REPLACEFILE_IGNORE_ACL_ERRORS
-	if (NLocal::g_VersionInfo.dwMajorVersion >= 6)
-		Flags |= REPLACEFILE_IGNORE_ACL_ERRORS;
-#endif
-
+	// ReplaceFileW can retain the old DACL and the stream identifying an emulated link.
 	NTime::CStopwatch Stopwatch{true};
 	umint nTries = 0;
-
-l_Retry:
-
-	++nTries;
-
-	auto FileTo = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(_FileTo);
-
-	// ReplaceFileW can retain the destination ACL. A replacement with its own mode needs to keep its ACL.
-	bool bMove = NMib::NPlatform::g_bUnixPermissions && NMib::NPlatform::fg_UnixPermissions_Has(FileFrom);
-
-	if (!(bMove ? MoveFileExW(FileFrom, FileTo, MOVEFILE_REPLACE_EXISTING) : ReplaceFileW(FileTo, FileFrom, nullptr, Flags, nullptr, nullptr)))
+	while (!MoveFileExW(FileFrom, FileTo, MOVEFILE_REPLACE_EXISTING))
 	{
-		auto ReplaceError = GetLastError();
+		DWORD MoveError = GetLastError();
+		bool bInUse = MoveError == ERROR_ACCESS_DENIED || MoveError == ERROR_SHARING_VIOLATION;
+		if (bInUse && fg_ReplaceByMovingAway(FileFrom, FileTo, _FileTo))
+			return;
 
-		// Another process may briefly hold the destination open.
-		if (ReplaceError == ERROR_UNABLE_TO_REMOVE_REPLACED || (bMove && (ReplaceError == ERROR_ACCESS_DENIED || ReplaceError == ERROR_SHARING_VIOLATION)))
+		// Another process may briefly block renames.
+		++nTries;
+		if (bInUse && (Stopwatch.f_GetTime() < 0.1 || nTries < 10))
 		{
-			if (Stopwatch.f_GetTime() < 0.1 || nTries < 10)
-			{
-				Sleep(0);
-				goto l_Retry;
-			}
+			Sleep(0);
+			continue;
 		}
 
-		CStr ReplaceFileError
-			= "{} failed for '{}' to '{}'. Error {}"_f << (bMove ? "MoveFileEx" : "ReplaceFile") << _FileFrom << _FileTo << NMib::NPlatform::fg_Win32_GetLastErrorStr(ReplaceError)
-		;
+		CStr MoveFileError = "MoveFileEx failed for '{}' to '{}'. Error {}"_f << _FileFrom << _FileTo << NMib::NPlatform::fg_Win32_GetLastErrorStr(MoveError);
 
 		if (PosixReplaceError)
 		{
@@ -6043,20 +6522,13 @@ l_Retry:
 					<< _FileFrom
 					<< _FileTo
 					<< NMib::NPlatform::fg_Win32_GetLastErrorStr(PosixReplaceError)
-					<< ReplaceFileError
+					<< MoveFileError
 				)
 			;
 		}
 
-		DMibErrorFile(ReplaceFileError);
+		DMibErrorFile(MoveFileError);
 	}
-
-	return 0;
-}
-
-void NSys::NFile::fg_AtomicReplace(CStr const &_FileFrom, CStr const &_FileTo)
-{
-	fg_AtomicReplaceImplementation(_FileFrom, _FileTo, false);
 }
 
 NMib::NStream::CFilePos NSys::NFile::fg_GetFreeSpace(NMib::NStr::CStr const &_Path)

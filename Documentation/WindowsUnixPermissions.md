@@ -4,10 +4,17 @@ Malterlib enforces Unix modes by default on Windows. Pass `EFileAttrib_UnixAttri
 write and execute bits. The flag alone requests mode `0000`. There is no `umask`, set-user-ID, set-group-ID or
 sticky bit.
 
-When creating a file, supply the mode on the initial open. Malterlib passes the DACL to `CreateFileW` so the file
-never has to inherit broader access before you set its mode. Opening an existing file with the flag can change its
-permissions too. Without the flag, Windows normally gives new files inherited permissions and existing files keep
-their DACL.
+**Supply the mode when you create the file.** Without it, a new file normally inherits the directory's permissions.
+Passing a mode to `CFile::f_Open` can also change an existing file's permissions. Setting a mode replaces the
+Windows discretionary access control list (DACL), including custom entries, and protects it from inheritance.
+
+Check the owner when sharing files between elevated and unelevated processes. An elevated process can create a
+file owned by Administrators. The same user running without elevation may then be unable to read it at mode `0600`.
+
+To opt out, set `Property.MalterlibWindowsUnixPermissions false` on the executable target. Stored mode bits then
+have no effect on access. The file APIs return empty owner and group names and ignore requests to set them.
+
+## Who gets access
 
 - SYSTEM and Administrators retain full access even at `0000`. The owner can manage attributes,
   change the DACL and delete the file regardless of the user bits.
@@ -31,101 +38,89 @@ If the security descriptor is unavailable there, Malterlib can report `0777` and
 
 ## Directories and recursive changes
 
-With the property disabled, emulated attributes can still store Unix bits, but those bits do not control access.
-Enabling the property adds `Malterlib_Core_Platform_Windows_UnixPermissionsEnable.cpp` to the executable.
-It defines `NMib::NPlatform::g_bUnixPermissions` as true. Otherwise the linker uses the library's false definition.
+Changing a directory's permissions can affect children that inherit them. **Children with a protected DACL keep
+their own grants**, even after a move into a private directory on the same volume. Set directory modes first,
+then reapply child modes.
 
-## How a mode controls access
+With Unix permissions enabled, `CFile::fs_SetUnixAttributesRecursive` reapplies modes even when the bits match.
+It can change access and still return `false`. Links get the file mode, including links to directories.
+With `_bFollowLinks` set, the function also tries to set the mode of native link targets.
 
-Malterlib protects the DACL from inheritance and writes entries in this order.
+## Changing the owner or group
 
-1. SYSTEM and Administrators get full access, even for mode `0000`.
-2. The owner gets the user bits and rights to manage attributes, change the DACL and delete the file. On a remote
-   drive, `OWNER RIGHTS` refers to the owner selected by the server.
-3. The group entry uses the token's primary group at creation and the file's primary group on later mode changes.
-   The parent's traverse entries limit which rights the group bits grant.
-4. The other bits apply to Everyone or to selected accounts from the parent directory.
+`CFile::fs_SetOwner` and `CFile::fs_SetGroup` rebuild the DACL from the current mode when the account changes.
+This can remove custom entries and make inherited permissions explicit. A former owner can retain access through
+other entries. Another spelling of the same SID leaves the DACL alone.
 
-On a share, the server can assign a different primary group to the file. If the server denies `WRITE_DAC`,
-Malterlib can accept an existing protected DACL that differs only in the group SID. The group grant can
-therefore remain with the token's primary group.
+Use a SID string or an account name. Malterlib tries unqualified names locally first. Getters normally omit
+the computer prefix for local accounts and can return a SID if lookup fails. Windows decides which accounts
+you can assign. There is no special mapping for `root` or `wheel`.
 
-## Directories and inheritance
+A group change can reapply the mode to obtain `WRITE_OWNER`, replacing custom entries even if the change fails.
+Malterlib can refuse a local mode or group change that would cost the caller the right to change the DACL.
 
-Malterlib checks the immediate parent's traverse entries when it builds the child's DACL. When setting
-the mode of a volume mount point itself, it checks the directory containing the mount point.
+### Recursive ownership changes
 
-For example, a file with mode `0644` in a directory with mode `0700` can still report `0644` even though its DACL
-has no read grant for Everyone. When Malterlib cannot use a separate Everyone entry, it records the requested mode
-in the low nine bits of a noninheritable entry for the NULL SID. This entry grants access to no one.
+`CFile::fs_SetOwnerRecursive`, `CFile::fs_SetGroupRecursive` and `CFile::fs_SetOwnerAndGroupRecursive` record
+modes before changing ownership. Below each directory whose owner or group changes, they try to restore those modes.
 
-Directory grants and denials are inheritable. Changing the directory can affect children that inherit its DACL.
-**A child with a protected DACL keeps its own grants** when you restrict the parent or move the child into a
-private directory on the same volume. Set directory modes first, then reapply the child modes.
+- The functions skip restoring the mode of an entry with no reported mode bits and no readable owner.
+- If a directory's ownership change throws, the walk stops before restoring modes below it.
+- A failed restore can go unreported when the saved mode still matches. Old grants can remain in effect.
 
-With Unix permissions enabled on Windows, `CFile::fs_SetUnixAttributesRecursive` processes parents first and
-reapplies unchanged modes to ordinary files and directories. By default it skips unchanged modes on entries
-reported as links, including Unix sockets.
-### Directory sync
+For native links, `_bFollowLinks` selects whether to change the link itself (the default) or its target. Any saved
+link mode applies to the link itself. The ownership functions never descend through a directory link, though
+children can still inherit permission changes. To change their ownership, start at the target directory.
 
-Windows can let the sender list a directory without reading its DACL. If an owner or group lookup raises
-`CExceptionFile` and the sender confirms the entry exists, it leaves that field empty. If the entry has the
-directory flag but no link flag or permission bits, the manifest then records `0700`.
+## Links
 
-With attribute sync enabled, the receiver requests this mode to avoid leaving broader inherited permissions
-in place. On Windows, enforcing the mode requires Unix permissions to be enabled. Directory sync can apply
-a child's mode before its parent's, so check the resulting access when order matters.
+A link's permissions do not protect its target. For a native link, `fs_GetAttributes` and `fs_SetAttributes`
+normally use the target's mode. Directory listings report the link's mode. Use the `OnLink` permission and
+ownership functions to operate on the link itself.
 
-With attribute sync off, a Windows receiver that finds the destination file before opening it for update
-requests no mode and disallows creation. Syncing the owner or group can still replace the DACL.
-
-## Reading permissions
-
-When Malterlib recognizes the DACL layout, it reads the mode from the entries or the NULL SID marker.
-It ignores old mode bits in the attribute stream, which still holds emulated flags such as `EFileAttrib_Executable`.
-
-For other DACLs, Malterlib estimates the mode using only `ACCESS_ALLOWED_ACE_TYPE` and `ACCESS_DENIED_ACE_TYPE`
-entries. It skips inherit-only entries. These estimates do not establish a particular user's access.
-
-- The user bits combine grants to all SIDs except the NULL SID and ignore denials.
-- For the other bits, Malterlib evaluates entries for Everyone, Users and Authenticated Users in DACL order.
-- For the group bits, Malterlib normally includes the file's primary group as well. If the group SID matches
-  the owner, SYSTEM, Administrators or TrustedInstaller, the estimated group bits equal the other bits.
-
-## Owner and group
-
-On Windows, Malterlib returns empty owner and group names and ignores requests to change either account.
-It still reads the owner and group from the security descriptor when building a DACL for an existing file.
-
-Directory sync skips empty owner and group fields independently. Recursive ownership changes can still reapply
-recorded modes to eligible children of directories the File module treats as changed. This skips entries reported
-as links, including Unix sockets, and entries with no reported mode bits or owner name.
+**When taking over a directory, take ownership of its links and set their modes.** A user who owns a link or
+has write access to it may be able to replace it even without write access to the directory. Malterlib records
+all nine mode bits on a link but omits write access from the group and other grants, even at `0777`.
 
 An emulated link stores a path in a file. Permission and ownership changes apply to that file without resolving
 the stored path. `fs_GetAttributes` normally reports `0777` for a recognized emulated link. Use
 `fs_GetAttributesOnLink` to read its own mode and `fs_SetAttributesOnLink` to set it without replacing the link
 flags. Changing link flags alone may leave the old permissions in place.
 
-- Native Windows symbolic links report `0777`. `CFile::fs_SetAttributesOnLink` ignores the mode, while
-  `CFile::fs_SetAttributes` applies it to the target.
-- Malterlib stores an emulated link's target path in an ordinary file. `CFile::fs_GetAttributes` reports
-  `0777` when it recognizes the emulated link. `CFile::fs_SetAttributes` changes permissions on the file
-  that stores the path. Neither function follows the stored path.
-- Malterlib ignores traverse grants to SYSTEM, Administrators and the NULL SID when evaluating the group bits.
-  SYSTEM and Administrators already have separate full-access entries.
-- Traverse grants to the selected group, Users, Authenticated Users or Everyone can enable the group bits.
-  When Everyone lacks a grant, Malterlib can grant the other bits directly to up to 16 distinct named accounts
-  or groups. Additional accounts can still receive access through group membership.
-- If Malterlib finds a traverse denial or cannot resolve the path or read the parent DACL, it grants no rights
-  from the group or other mode bits. The group entry still grants `READ_CONTROL`, `SYNCHRONIZE` and
-  `FILE_READ_ATTRIBUTES`. Denying directory listing alone does not suppress the mode bits.
-- On a share that lets a user change files but not their permissions, only new files can be given permissions. When the
-  server isn't in the domain of the user, creating a file that gives the group or everyone something can fail there.
-- File systems without access control lists, such as FAT, ignore permissions and report all of them.
-- A directory sync sets the permissions of files and directories in no particular order, so a file can get the access
-  that its directory gave before.
-- Copying a file, or moving it to another volume, doesn't bring its permissions along.
-- The database module doesn't give its files permissions on Windows.
-- There is no `umask`, set-user-ID or sticky bit.
-- The attributes that Windows doesn't have, such as `EFileAttrib_Executable`, are still stored in a stream of the file.
-  Permissions that older versions stored there are ignored.
+On Linux, ordinary symbolic links report `0777`. `fs_SetAttributesOnLink` ignores requests to change their mode.
+
+## Replacing files and writing attributes
+
+Give replacement files their intended mode at creation. On the same volume, `CFile::fs_AtomicReplaceFile` keeps
+the replacement's permissions and streams. Copies and cross-volume moves may lose permissions.
+
+If direct replacement fails, the destination may briefly be absent between moves. The replacement can overwrite
+a file created in that interval. If the second move fails, Malterlib tries to restore the old name without
+overwriting another file.
+
+Writing emulated attributes can temporarily grant the owner read and write access. If the write fails under
+temporary permissions, Malterlib tries to restore the previous mode, or `0600` if it could not read the mode.
+This can replace custom DACL entries.
+
+## Directory sync
+
+Account names resolve on the receiver, where a local name may identify a different account. The receiver skips
+empty owner and group fields independently. When a Windows sender encounters a file error reading either name
+but confirms the entry exists, it leaves that field empty. If such a directory also has no reported permission
+bits, the sender supplies mode `0700`.
+
+With attribute sync enabled, the receiver treats an owner name without permission bits as mode `0000`. If neither
+a mode nor an owner is supplied, a new Windows file can inherit permissions. A child's mode can be applied
+before its parent's, so recheck access after syncing.
+
+With attribute sync disabled, a Windows receiver that finds the destination file before opening it for update
+requests no mode and disallows creation. Syncing ownership can still replace the DACL.
+
+## Unix sockets
+
+Stream and datagram listeners apply nonzero address modes to the socket path. `UNIX(0000):` leaves the mode
+unspecified. With Unix permissions disabled, only the bits for others can change access. A connecting client
+ignores the mode in its local bind address.
+
+Use the socket's own path to change its mode or ownership. If Windows cannot open a socket through a native
+link, the change can fail even when `fs_GetAttributes` returns a mode. That mode can belong to the link.
