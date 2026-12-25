@@ -17,6 +17,7 @@
 #ifdef DPlatformFamily_Linux
 #	include <sys/time.h>
 #	include <sys/resource.h>
+#	include <grp.h>
 #endif
 
 extern char **environ; // NOLINT(malterlib-variable-naming, malterlib-conceptual-prefix): the name the C library defines
@@ -199,6 +200,40 @@ int main(int _nArgs, char *_Arguments[])
 			}
 			else if (auto pPriority = fg_GetEnvironmentValue(*pEnvironment, "MalterlibLaunch_Priority="))
 				fg_Process_SetPriority((EExecutionPriority)atoll(pPriority));
+#ifdef DPlatformFamily_Linux
+			else if (auto pGroups = fg_GetEnvironmentValue(*pEnvironment, "MalterlibLaunch_SetGroups="))
+			{
+				size_t nMaxGroups = strlen(pGroups) / 2 + 1;
+				gid_t *pGroupIDs = (gid_t *)malloc(nMaxGroups * sizeof(gid_t));
+				if (!pGroupIDs)
+				{
+					fprintf(stderr, "Out of memory when setting supplementary groups in launch helper\n");
+					return 65;
+				}
+
+				size_t nGroups = 0;
+				for (char const *pParse = pGroups; *pParse;)
+				{
+					char *pEnd = nullptr;
+					unsigned long GroupID = strtoul(pParse, &pEnd, 10);
+					if (pEnd == pParse || (*pEnd && *pEnd != ',') || nGroups == nMaxGroups)
+					{
+						fprintf(stderr, "Error parsing supplementary groups in launch helper: %s\n", pGroups);
+						return 65;
+					}
+
+					pGroupIDs[nGroups++] = (gid_t)GroupID;
+					pParse = *pEnd ? pEnd + 1 : pEnd;
+				}
+
+				if (setgroups(nGroups, pGroupIDs))
+				{
+					fg_OutputError(errno, "The OS returned an error from setgroups(%s) when setting supplementary groups in launch helper: %s\n", pGroups);
+					return 65;
+				}
+				free(pGroupIDs);
+			}
+#endif
 			else if (auto pGid = fg_GetEnvironmentValue(*pEnvironment, "MalterlibLaunch_SetGid="))
 			{
 				if (setgid(atoll(pGid)))
