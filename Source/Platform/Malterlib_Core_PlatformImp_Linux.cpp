@@ -2367,6 +2367,11 @@ static bool fsg_TryCopyFileRange(NMib::NStr::CStr const &_FileFrom, NMib::NStr::
 	if (fchmod(DestFile, 0644) != 0)
 		return fFail();
 
+	// Network file systems can report a failed write when the file is closed
+	CloseDest.f_Clear();
+	if (close(DestFile) != 0)
+		return fFail();
+
 	return true;
 #else
 	return false;
