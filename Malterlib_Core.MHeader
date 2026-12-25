@@ -84,7 +84,11 @@ Import "Lib_Malterlib.MTarget"
 				}
 			}
 
-			%File ["Source/Platform/Malterlib_Core_Platform_Windows_AllowInvalidExit.cpp", "Source/Platform/Malterlib_Core_Platform_Windows_Heap.cpp"]
+			%File [
+				"Source/Platform/Malterlib_Core_Platform_Windows_AllowInvalidExit.cpp"
+				, "Source/Platform/Malterlib_Core_Platform_Windows_Heap.cpp"
+				, "Source/Platform/Malterlib_Core_Platform_Windows_UnixPermissionsEnable.cpp"
+			]
 			{
 				Compile.Disabled true
 			}

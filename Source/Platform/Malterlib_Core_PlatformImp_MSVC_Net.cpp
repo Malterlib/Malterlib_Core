@@ -9,6 +9,7 @@
 #include <mstcpip.h>
 
 #include <Mib/Core/PlatformSpecific/WindowsFilePath>
+#include <Mib/Core/PlatformSpecific/WindowsUnixPermissions>
 
 // Apply Unix socket permission flags as Windows ACLs on the socket file
 static void fg_ApplyUnixSocketPermissions(CUnixAddress const &_UnixAddress)
@@ -18,6 +19,15 @@ static void fg_ApplyUnixSocketPermissions(CUnixAddress const &_UnixAddress)
 
 	using namespace NMib::NStr;
 	using namespace NMib::NFile;
+
+	if (NMib::NPlatform::g_bUnixPermissions)
+	{
+		auto Path = NMib::NFile::NPlatform::fg_ConvertToWindowsPathLocal(CStr(_UnixAddress.f_GetPath()));
+		if (DWORD Error = NMib::NPlatform::fg_UnixPermissions_Set(Path, _UnixAddress.m_Permissions))
+			DMibErrorNet(("Could not set permissions on Unix socket '{}' (error {})"_f << _UnixAddress.f_GetPath() << NMib::NPlatform::fg_Win32_GetLastErrorStr(Error)));
+
+		return;
+	}
 
 	// Map Unix "everyone" permission flags to Windows generic access rights
 	DWORD EveryoneAccess = 0;

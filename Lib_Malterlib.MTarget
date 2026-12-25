@@ -1392,6 +1392,8 @@ Property
 {
 	MalterlibLibraryGroups: [string] = []
 	MalterlibAllowInvalidExit: bool = false
+	// Map Unix permissions to Windows access control lists. See Documentation/WindowsUnixPermissions.md.
+	MalterlibWindowsUnixPermissions: bool = true
 }
 
 %Group "!Automatic/!MalterlibWindows"
@@ -1400,6 +1402,10 @@ Property
 	%File "Source/Platform/Malterlib_Core_Platform_Windows_AllowInvalidExit.cpp"
 	{
 		!!MalterlibAllowInvalidExit true
+	}
+	%File "Source/Platform/Malterlib_Core_Platform_Windows_UnixPermissionsEnable.cpp"
+	{
+		!!MalterlibWindowsUnixPermissions true
 	}
 }
 

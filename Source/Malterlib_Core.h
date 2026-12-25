@@ -212,16 +212,16 @@ namespace NMib
 			, EFileAttrib_Archive             = DMibBit(8)
 			, EFileAttrib_Executable          = DMibBit(9)  // Only on platforms/filesystems that support it.
 			, EFileAttrib_EmulatedLink        = DMibBit(10) // Used to save emulated links and distinguish emulated from real links
-			, EFileAttrib_UserExecute         = DMibBit(11) // Unix only
-			, EFileAttrib_UserRead            = DMibBit(12) // Unix only
-			, EFileAttrib_UserWrite           = DMibBit(13) // Unix only
-			, EFileAttrib_GroupExecute        = DMibBit(14) // Unix only
-			, EFileAttrib_GroupRead           = DMibBit(15) // Unix only
-			, EFileAttrib_GroupWrite          = DMibBit(16) // Unix only
-			, EFileAttrib_EveryoneExecute     = DMibBit(17) // Unix only
-			, EFileAttrib_EveryoneRead        = DMibBit(18) // Unix only
-			, EFileAttrib_EveryoneWrite       = DMibBit(19) // Unix only
-			, EFileAttrib_UnixAttributesValid = DMibBit(20) // When setting attributes needs to be specified for unix only attributes to be applied
+			, EFileAttrib_UserExecute         = DMibBit(11)
+			, EFileAttrib_UserRead            = DMibBit(12)
+			, EFileAttrib_UserWrite           = DMibBit(13)
+			, EFileAttrib_GroupExecute        = DMibBit(14)
+			, EFileAttrib_GroupRead           = DMibBit(15)
+			, EFileAttrib_GroupWrite          = DMibBit(16)
+			, EFileAttrib_EveryoneExecute     = DMibBit(17)
+			, EFileAttrib_EveryoneRead        = DMibBit(18)
+			, EFileAttrib_EveryoneWrite       = DMibBit(19)
+			, EFileAttrib_UnixAttributesValid = DMibBit(20) // Set this flag to apply the nine permission bits above.
 			, EFileAttrib_AllUnixPermissions
 			= EFileAttrib_UserExecute
 			| EFileAttrib_UserRead

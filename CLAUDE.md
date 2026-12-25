@@ -906,6 +906,12 @@ void fg_UseFlags()
 from its creator. Read `Documentation/ThreadPriority.md` before changing thread priorities, thread
 creation or the priority of Linux daemons.
 
+### Unix Permissions on Windows
+
+The permissions given with `EFileAttrib_UnixAttributesValid` decide who can use a file on Windows too, through its
+access control list, unless the target of the program sets `MalterlibWindowsUnixPermissions false`. Read
+`Documentation/WindowsUnixPermissions.md` before changing them, or when a program runs both elevated and not.
+
 ## Platform-Specific Implementation
 
 ### File Organization
