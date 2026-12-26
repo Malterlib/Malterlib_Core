@@ -2642,6 +2642,10 @@ Compile
 	PreprocessorDefines += `DMibConfig_Tests_Enable=@(Malterlib_Tests_Enable ? "1" : "0")`
 	PreprocessorDefines += `DMibConfig_Contracts_Enable=@(Malterlib_Contracts_Enable ? "1" : "0")`
 	PreprocessorDefines += `DMibConfig_MalterlibMemoryManager_Debug=@(MalterlibMemoryManager_Debug ? "1" : "0")`
+	PreprocessorDefines += "DMibConfig_Memory_BlockCache=0"
+	{
+		!!MalterlibMemoryManager_BlockCache false
+	}
 	PreprocessorDefines += `DMibConfig_Memory_Shims_Lightweight=@(MalterlibMemory_Shims_Lightweight ? "1" : "0")`
 	PreprocessorDefines += `DMibConfig_Memory_Shims_Enable=@(MalterlibMemory_Shims_Enable ? "1" : "0")`
 	PreprocessorDefines += `DMibConfig_Memory_Shims_EnableLocal=@(MalterlibMemory_Shims_EnableLocal? "1" : "0")`

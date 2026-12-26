@@ -320,6 +320,8 @@ Property
 
 	MalterlibMemoryManager_AlwaysRelease: bool = Not(DocumentationEnabled) // User(Memory Manager)=false: Enable memory manager to always be compile as if release config (default true)
 
+	MalterlibMemoryManager_BlockCache: bool = true // User(Memory Manager)=false: Reuse recently freed blocks during an arena checkout. Size-class lookups remain enabled when off.
+
 	MalterlibMemoryManager_BackgroundCleanup: bool = true // User(Memory Manager)=false: Reclaim memory on a background cleanup thread. Off leaves it to the owning threads (default true)
 
 	MalterlibMemoryManager_Debug_Features: one_of(bool, undefined) // User(Memory Manager)=false: Global toggle for debug memory manager. Can be toggled without recompiling everything.
