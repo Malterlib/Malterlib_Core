@@ -82,7 +82,7 @@ namespace NMib::NSys
 
 	struct CSort_StatsDump
 	{
-		auto operator () (FIoStatsDump _fLeft, FIoStatsDump _fRight) const;
+		auto operator () (DMibOnlyCompared FIoStatsDump _fLeft, DMibOnlyCompared FIoStatsDump _fRight) const;
 	};
 
 	// Reads environment overrides once at construction; non-debug accessors return compile-time defaults.

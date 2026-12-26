@@ -741,7 +741,7 @@ namespace NMib
 	struct CSort_Default
 	{
 		template <typename tf_CKey0, typename tf_CKey1>
-		static constexpr inline_small auto operator () (tf_CKey0 &&_Left, tf_CKey1 &&_Right) noexcept(noexcept(_Left <=> _Right));
+		static constexpr inline_small auto operator () (DMibOnlyCompared tf_CKey0 &&_Left, DMibOnlyCompared tf_CKey1 &&_Right) noexcept(noexcept(_Left <=> _Right));
 	};
 
 	namespace NPrivate
