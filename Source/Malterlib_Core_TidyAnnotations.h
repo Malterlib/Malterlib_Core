@@ -171,6 +171,11 @@
 // DMibAddsEntry: a member function that adds an entry and keeps every entry where it is.
 // DMibKeepsEntries: a non-const member function that keeps every entry where it is (an iterator's step, a list's relinking sort).
 //   On a reference parameter: the function does so with the container it is given, as a member function of it would (the range loop's begin and end).
+// DMibOnlyCompared: a parameter of a lookup or a comparison that the function only compares: no address of what it is given gets out.
+// DMibGivenEntryComparer: a parameter that is given what the function compares entries by. What such a class or closure is given to compare, it
+//   doesn't keep; it may return a part of it, a key. Verified in its call operators.
+// DMibLinkedBeside: a parameter that is given an entry of an intrusive collection, or its link, that the function links another entry beside:
+//   nothing of any other entry gets into it, and no address of it is kept but by the links. Verified in the function's own body.
 // DMibActorEntryKey(Member): a variable, parameter or data member that holds the key of an entry the code added to Member, a
 //   DMibActorEntries(..., Owner) collection, so a removal by that key is the adding call's own.
 //
@@ -245,6 +250,9 @@
 #	define DMibGivesEntryKey [[clang::annotate("malterlib-gives-entry-key")]]
 #	define DMibGivesView [[clang::annotate("malterlib-gives-view")]]
 #	define DMibAddsEntry [[clang::annotate("malterlib-adds-entry")]]
+#	define DMibOnlyCompared [[clang::annotate("malterlib-only-compared")]]
+#	define DMibLinkedBeside [[clang::annotate("malterlib-linked-beside")]]
+#	define DMibGivenEntryComparer [[clang::annotate("malterlib-entry-comparer")]]
 #	define DMibKeepsEntries [[clang::annotate("malterlib-keeps-entries")]]
 #	define DMibKeepsEntriesIf(...) [[clang::annotate("malterlib-keeps-entries-if", bool(__VA_ARGS__))]]
 #	define DMibActorEntryKey(d_Member) [[clang::annotate("malterlib-actor-entry-key", #d_Member)]]
@@ -314,6 +322,9 @@
 #	define DMibGivesEntryKey
 #	define DMibGivesView
 #	define DMibAddsEntry
+#	define DMibOnlyCompared
+#	define DMibLinkedBeside
+#	define DMibGivenEntryComparer
 #	define DMibKeepsEntries
 #	define DMibKeepsEntriesIf(...)
 #	define DMibActorEntryKey(d_Member)
