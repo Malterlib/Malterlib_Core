@@ -6419,6 +6419,16 @@ Target
 		}
 	}
 
+	PostBuildScriptOutputs += `@(MalterlibFinalModuleDestinationPath)/@(MalterlibWindowsSigningTools ? MalterlibDriverINFFile->GetFile() : `@(Target:Target.BaseFileName).inf`)`
+	{
+		&
+		{
+			PlatformType "Windows"
+			Target.Type "Driver"
+			MalterlibDriverSigning true
+			!MalterlibDriverINFFile undefined
+		}
+	}
 	PostBuildScriptOutputs += `@(MalterlibFinalModuleDestinationPath)/@(Target:Target.BaseFileName).cat`
 	{
 		&
