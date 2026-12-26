@@ -5227,6 +5227,21 @@ Property
 
 	MalterlibExeFSSpecContents: string?
 
+	// Group selection can run before the targets supplying ExeFS files have expanded.
+	MalterlibHasExeFSSpec: bool = false
+	MalterlibHasExeFSSpec true
+	{
+		&
+		{
+			TargetIsExecutable true
+			MalterlibDoExeFS true
+		}
+	}
+	MalterlibHasExeFSSpec (MalterlibExeFSSpecContents <!=> undefined)
+	{
+		!!MalterlibHasExeFSSpec false
+	}
+
 	MalterlibExeFSSpecContents =+ `Include\r\n`\
 								  `{\r\n`\
 								  `	Pattern @(MalterlibExeFSPath->UnixPath()->Escape())\r\n`\
@@ -5304,7 +5319,7 @@ Property
 	{
 		|
 		{
-			!MalterlibExeFSSpecContents undefined
+			MalterlibHasExeFSSpec true
 			GeneratorFamily "Xcode" // Needed for dependency checking
 		}
 	}
@@ -5313,7 +5328,7 @@ Target
 {
 	ExtraGroups =+ "~Automatic/Malterlib ExeFS Files"
 	{
-		!MalterlibExeFSSpecContents undefined
+		!!MalterlibHasExeFSSpec true
 	}
 }
 
