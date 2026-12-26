@@ -187,7 +187,7 @@ namespace NMib
 
 		void f_AddSubSystem(DMibUnlinksEntry CSubSystem &_SubSystem);
 
-		CVirtualMachineInfo const &f_GetVirtualMachineInfo() const;
+		DMibReturnsPart() CVirtualMachineInfo const &f_GetVirtualMachineInfo() const;
 
 		static NContainer::TCVector<NStr::CStr> fs_ParseCommandLine(NStr::CStr const &_CommandLine);
 
@@ -201,21 +201,21 @@ namespace NMib
 
 		void f_RegisterProgram(NStr::CStr const &_ProgramName, NStr::CStr const &_SupportEmail, bool _bRunningAsDaemon);
 		bool f_IsDll() const;
-		NStr::CStr const &f_GetSupportEmail() const;
-		NStr::CStrNonTracked const &f_GetSupportEmailNonTracked() const;
-		NStr::CStr const &f_GetProgramName() const;
+		DMibReturnsPart() NStr::CStr const &f_GetSupportEmail() const;
+		DMibReturnsPart() NStr::CStrNonTracked const &f_GetSupportEmailNonTracked() const;
+		DMibReturnsPart() NStr::CStr const &f_GetProgramName() const;
 
 		void f_SetCrashHandler(NStr::CStr const &_Path, NStr::CStr const &_Server);
 
-		NStr::CStr const &f_GetCrashHandlerPath() const;
-		NStr::CStr const &f_GetCrashHandlerServer() const;
-		NStr::CStr const &f_GetCrashHandlerExePath() const;
-		NStr::CStrNonTracked const &f_GetProgramNameNonTracked() const;
+		DMibReturnsPart() NStr::CStr const &f_GetCrashHandlerPath() const;
+		DMibReturnsPart() NStr::CStr const &f_GetCrashHandlerServer() const;
+		DMibReturnsPart() NStr::CStr const &f_GetCrashHandlerExePath() const;
+		DMibReturnsPart() NStr::CStrNonTracked const &f_GetProgramNameNonTracked() const;
 		bool f_GetRunningAsDaemon() const;
 		void f_SetRunningAsDaemon(bool _bRunningAsDaemon);
 		void f_SetProgramRoot(NStr::CStr const &_Root);
-		NStr::CStr const &f_GetProgramRoot() const;
-		NStr::CStrNonTracked const &f_GetProgramRootNonTracked() const;
+		DMibReturnsPart() NStr::CStr const &f_GetProgramRoot() const;
+		DMibReturnsPart() NStr::CStrNonTracked const &f_GetProgramRootNonTracked() const;
 
 #if DMibSysLogSeverities
 		NLog::CLogger &f_GetLogger();

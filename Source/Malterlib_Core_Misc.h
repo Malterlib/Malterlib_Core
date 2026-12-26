@@ -63,7 +63,7 @@ namespace NMib
 
 			DMibListLinkD_Link(CClassContainer, m_Link);
 
-			void *f_GetVoidPtr() const;
+			DMibReturnsPart() void *f_GetVoidPtr() const;
 
 			template <typename tf_CCast>
 			tf_CCast *f_Get() const;

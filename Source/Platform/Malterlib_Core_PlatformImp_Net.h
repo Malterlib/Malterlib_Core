@@ -61,7 +61,7 @@ private:
 
 struct CUnixAddress
 {
-	ch8 const *f_GetPath() const;
+	DMibReturnsPart() ch8 const *f_GetPath() const;
 
 	static NStorage::TCOptional<CUnixAddress> fs_Parse(NMib::NStr::CStr const &_Address, bool _bThrowOnError);
 	CUnixAddress f_GetStaged() const;
@@ -118,7 +118,7 @@ struct CRuntimeNetAddress
 
 	umint f_GetFullDataLen() const;
 	umint f_GetSockAddrLen() const;
-	void const *f_Get() const;
+	DMibReturnsPart() void const *f_Get() const;
 	sockaddr_in const &f_GetTCPv4() const;
 	sockaddr_in6 const &f_GetTCPv6() const;
 	CUnixAddress const &f_GetUnix() const;

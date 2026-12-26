@@ -195,7 +195,7 @@ namespace NMib
 
 		mark_nodebug TCCopy(TCCopy &&_Other);
 
-		mark_nodebug t_CType const &operator * () const;
+		DMibReturnsPart() mark_nodebug t_CType const &operator * () const;
 
 	private:
 		t_CType const &mp_Data;
@@ -840,11 +840,11 @@ namespace NMib
 
 		operator t_CInt & ();
 
-		operator t_CInt const & () const;
+		DMibReturnsPart() operator t_CInt const & () const;
 
 		t_CInt &f_Get();
 
-		t_CInt const &f_Get() const;
+		DMibReturnsPart() t_CInt const &f_Get() const;
 
 		TCAutoClearInt &operator = (TCAutoClearInt const &_Other);
 
@@ -899,7 +899,7 @@ namespace NMib
 
 		t_CType &f_Get();
 
-		t_CType const &f_Get() const;
+		DMibReturnsPart() t_CType const &f_Get() const;
 
 		TCAutoClear &operator = (TCAutoClear const &_Other) = default;
 		TCAutoClear &operator = (TCAutoClear &&_Other) = default;
