@@ -4457,9 +4457,14 @@ void *NSys::NFile::fg_Open(CStrNonTracked const &_FileName, NMib::NFile::EFileOp
 
 void NSys::NFile::fg_Close(void *_pFile)
 {
+	auto Cleanup = g_OnScopeExit / [&]
+		{
+			((CWin32File *)_pFile)->f_Delete();
+		}
+	;
+
 	if (!CloseHandle(((CWin32File *)_pFile)->m_pFile))
 		DMibErrorFile((CStr::CFormat("Windows returned an error from CloseHandle: {}") << NMib::NPlatform::fg_Win32_GetLastErrorStr()).f_GetStr());
-	((CWin32File *)_pFile)->f_Delete();
 }
 
 CMibFilePos NMib::NSys::NFile::fg_GetSize(NMib::NStr::CStr const &_FileName)

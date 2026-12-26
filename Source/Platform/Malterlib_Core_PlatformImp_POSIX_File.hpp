@@ -1116,12 +1116,15 @@ void *NSys::NFile::fg_GetOSFile(void *_pFile)
 void NSys::NFile::fg_Close(void *_pFile)
 {
 	CPOSIXFile *pFile = (CPOSIXFile *)_pFile;
+	auto Cleanup = g_OnScopeExit / [&]
+		{
+			pFile->f_Delete();
+		}
+	;
 
 	int ErrNo = close(pFile->m_BSDFile);
 	if (ErrNo)
 		DMibErrorFile(NPlatform::fg_FormatErrno(CStrNonTracked::CFormat("close('{}') when closing file") << pFile->f_GetFileName(), errno));
-
-	pFile->f_Delete();
 }
 
 umint NSys::NFile::fg_Read(void *_pFile, void *_pData, CMibFilePos const &_Offset, umint _NumBytes)
