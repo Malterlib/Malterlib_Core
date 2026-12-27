@@ -82,6 +82,11 @@ Property
 		, "Malterlib_NeedActionOnPull"
 	]
 
+	// Ninja embeds the generator's environment in build.ninja. This filter does not apply to MTool's Environment.json.
+	BuildSystemIgnoredEnvironmentVariables =+ [
+		"CLAUDE_CODE_MESSAGING_TOKEN"
+	]
+
 	BuildSystemCopiedEnvironmentVariables: [string] = []
 
 	// Terminal
