@@ -53,6 +53,14 @@
 //   is kept.
 // DMibResultHoldsCopyOfArgument: a parameter of which the function's result holds a copy, not the object it is given, like a handle made
 //   from parameters: what the copy refers to is held by the result.
+// DMibKeepsContentWithin: a class whose objects keep what they hold: no member function gives that, or an address of the object or of a
+//   part of it, to anything outside, and a constructor or an assignment puts what it is given only into the object. Verified in each
+//   member function's own body. Not of its bases, nor of a class derived from it.
+// DMibEndRunsContent: a class whose end runs what the object still holds, and is done with it when it returns, like a scope guard. What
+//   that refers to has to be there until then. Verified in the destructor's own body: each member that can be called is called on every
+//   way, but where it is null or a DMibTellsContentHeld member says that nothing is held.
+// DMibTellsContentHeld: a bool member of such a class that is true while the object holds what its end has to run. Verified in the bodies
+//   that put something into the object: they set it.
 // DMibKeepsEntriesIf(Condition): as DMibKeepsEntries where the constant condition is true, and as if nothing were declared where it is not,
 //   for a member function with an explicit object that takes the entries out of an object given as an rvalue.
 // DMibSetByOwnClass: a pointer or reference member that only points where the constructors and member functions of its class point
@@ -206,6 +214,9 @@
 #	define DMibKeepsArgumentItselfIf(...) [[clang::annotate("malterlib-keeps-argument-itself-if", bool(__VA_ARGS__))]]
 #	define DMibKeepsCopyOfArgument [[clang::annotate("malterlib-keeps-copy-of-argument")]]
 #	define DMibResultHoldsCopyOfArgument [[clang::annotate("malterlib-result-holds-copy-of-argument")]]
+#	define DMibKeepsContentWithin [[clang::annotate("malterlib-keeps-content-within")]]
+#	define DMibEndRunsContent [[clang::annotate("malterlib-end-runs-content")]]
+#	define DMibTellsContentHeld [[clang::annotate("malterlib-tells-content-held")]]
 #	define DMibSetByOwnClass [[clang::annotate("malterlib-set-by-own-class")]]
 #	define DMibSetInConstructor [[clang::annotate("malterlib-set-in-constructor")]]
 #	define DMibStaticStorage [[clang::annotate("malterlib-static-storage")]]
@@ -278,6 +289,9 @@
 #	define DMibKeepsArgumentItselfIf(...)
 #	define DMibKeepsCopyOfArgument
 #	define DMibResultHoldsCopyOfArgument
+#	define DMibKeepsContentWithin
+#	define DMibEndRunsContent
+#	define DMibTellsContentHeld
 #	define DMibSetByOwnClass
 #	define DMibSetInConstructor
 #	define DMibStaticStorage
