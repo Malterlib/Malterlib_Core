@@ -15,7 +15,7 @@ namespace NMib
 	// } // CloseThinie called here
 
 	template <typename t_FOnExitFunctor, bool t_bNoExcept = true>
-	struct [[nodiscard]] TCOnScopeExit
+	struct [[nodiscard]] DMibKeepsContentWithin DMibEndRunsContent TCOnScopeExit
 	{
 		TCOnScopeExit(TCOnScopeExit const &_Other) = delete;
 		TCOnScopeExit(t_FOnExitFunctor const &_fOnExitFunctor) = delete;
@@ -37,16 +37,16 @@ namespace NMib
 
 	private:
 		t_FOnExitFunctor mp_fOnExitFunctor;
-		bool mp_bIsValid;
+		DMibTellsContentHeld bool mp_bIsValid;
 	};
 
 	template <typename tf_FOnExitFunctor>
-	inline_always TCOnScopeExit<NTraits::TCRemoveReferenceStorable<tf_FOnExitFunctor>> fg_OnScopeExit(tf_FOnExitFunctor &&_fOnExitFunctor);
+	inline_always TCOnScopeExit<NTraits::TCRemoveReferenceStorable<tf_FOnExitFunctor>> fg_OnScopeExit(DMibResultHoldsCopyOfArgument tf_FOnExitFunctor &&_fOnExitFunctor);
 
 	struct COnScopeExitHelper
 	{
 		template <typename tf_FOnExitFunctor>
-		inline_always TCOnScopeExit<NTraits::TCRemoveReferenceStorable<tf_FOnExitFunctor>> operator / (tf_FOnExitFunctor &&_fOnExitFunctor) const;
+		inline_always TCOnScopeExit<NTraits::TCRemoveReferenceStorable<tf_FOnExitFunctor>> operator / (DMibResultHoldsCopyOfArgument tf_FOnExitFunctor &&_fOnExitFunctor) const;
 	};
 
 	extern COnScopeExitHelper const &g_OnScopeExit;
@@ -54,7 +54,7 @@ namespace NMib
 	struct COnScopeExitHelperWithException
 	{
 		template <typename tf_FOnExitFunctor>
-		inline_always TCOnScopeExit<NTraits::TCRemoveReferenceStorable<tf_FOnExitFunctor>, false> operator / (tf_FOnExitFunctor &&_fOnExitFunctor) const;
+		inline_always TCOnScopeExit<NTraits::TCRemoveReferenceStorable<tf_FOnExitFunctor>, false> operator / (DMibResultHoldsCopyOfArgument tf_FOnExitFunctor &&_fOnExitFunctor) const;
 	};
 
 	extern COnScopeExitHelperWithException const &g_OnScopeExitWithException;
