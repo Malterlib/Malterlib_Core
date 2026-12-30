@@ -227,6 +227,32 @@ bool CIoLoop_Iocp::fp_PostRecv(CIocpRegistration *_pRegistration, CIocpRecvOp &_
 	return true;
 }
 
+// Windows can leave a receive on a Unix socket pending forever when the peer closes at the moment it is posted, while later receives report
+// the end of the stream. Once the peer has closed, a receive completes at once with the remaining data or the end of the stream, so cancel
+// the one that is still pending. fp_ReportCompletedRecvs posts it again, after the receives that are already in flight, since Windows fills
+// receives in the order they are posted. A close that Windows reports as an abort completes all receives.
+void CIoLoop_Iocp::fp_RetryStuckRecv(CIocpRegistration *_pRegistration)
+{
+	if (!_pRegistration->m_Options.m_bUnixSocket)
+		return;
+
+	CIocpRecvOp *pOp = _pRegistration->m_pRecvHead;
+	if (!pOp || pOp->m_bCompleted || pOp->m_bRetry || !_pRegistration->m_bDisconnectReported || _pRegistration->m_bStreamEnded || _pRegistration->m_bDeregistering)
+		return;
+
+	// A receive that has completed only waits for its packet.
+	if (HasOverlappedIoCompleted(&pOp->m_Overlapped))
+		return;
+
+	pOp->m_bRetry = true;
+	CancelIoEx((HANDLE)_pRegistration->m_Handle, &pOp->m_Overlapped);
+
+#if DMibConfig_IoDebug_Enable
+	if (mp_pIo->f_TraceEnabled())
+		mp_pIo->f_Trace("recv-retry", _pRegistration->m_pToken, _pRegistration->m_Handle, 0);
+#endif
+}
+
 void CIoLoop_Iocp::fp_ArmStream(CIocpRegistration *_pRegistration)
 {
 	_pRegistration->m_bStreamNeedsRearm = false;
@@ -254,9 +280,11 @@ void CIoLoop_Iocp::fp_ArmStream(CIocpRegistration *_pRegistration)
 		if (!fp_PostRecv(_pRegistration, Op))
 		{
 			_pRegistration->m_bStreamNeedsRearm = true;
-			return;
+			break;
 		}
 	}
+
+	fp_RetryStuckRecv(_pRegistration);
 }
 
 void CIoLoop_Iocp::fp_ResumeStream(CIocpRegistration *_pRegistration)
@@ -302,11 +330,20 @@ void CIoLoop_Iocp::fp_ReportCompletedRecvs(CIocpRegistration *_pRegistration, um
 		DMibCheck(_pRegistration->m_nOutstanding != 0);
 		--_pRegistration->m_nOutstanding;
 
+		bool bRetry = fg_Exchange(pOp->m_bRetry, false);
+
 		if (_pRegistration->m_bStreamEnded)
 		{
 			// A receive that outlived the terminal — the second of a pair completing after the
 			// first ended the stream — has nothing to say; its buffer goes back
 			pOp->m_pBuffer.f_Clear();
+			continue;
+		}
+
+		if (pOp->m_Status == gc_NtStatus_Cancelled && bRetry && !_pRegistration->m_bDeregistering)
+		{
+			// The receive still has its buffer, so backpressure cannot park the post.
+			fp_PostRecv(_pRegistration, *pOp);
 			continue;
 		}
 
@@ -402,6 +439,8 @@ void CIoLoop_Iocp::fp_ReportCompletedRecvs(CIocpRegistration *_pRegistration, um
 			fp_EndStream(_pRegistration, NSys::EIoCompletionStatus::mc_Cancelled, 0, _nReported);
 		}
 	}
+
+	fp_RetryStuckRecv(_pRegistration);
 }
 
 // Merge adjacent arrivals to reduce sink calls; flush before nonadjacent data and at pass end.

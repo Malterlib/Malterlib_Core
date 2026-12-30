@@ -108,6 +108,7 @@ struct CIocpRecvOp : public CIocpOp
 	WSABUF m_Buffer;
 	DWORD m_Flags = 0;
 	CIocpRecvOp *m_pNext = nullptr;
+	bool m_bRetry = false; // Cancelled to be posted again.
 };
 
 // Kernel operations and callback pins retain the record; release only after the outstanding count reaches zero.
@@ -267,6 +268,7 @@ private:
 	bool fp_StartStream(CIocpRegistration *_pRegistration, NMib::NStorage::TCSharedPointer<NMib::NSys::CIoStreamBackpressure> &&_pBackpressure);
 	NMib::NStorage::TCSharedPointer<CIocpStreamBuffer> fp_TakeStreamBuffer(CIocpRegistration *_pRegistration);
 	bool fp_PostRecv(CIocpRegistration *_pRegistration, CIocpRecvOp &_Op);
+	void fp_RetryStuckRecv(CIocpRegistration *_pRegistration);
 	void fp_ArmStream(CIocpRegistration *_pRegistration);
 	void fp_ResumeStream(CIocpRegistration *_pRegistration);
 	void fp_ReportCompletedRecvs(CIocpRegistration *_pRegistration, umint &_nReported);

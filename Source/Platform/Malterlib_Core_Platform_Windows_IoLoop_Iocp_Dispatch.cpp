@@ -189,6 +189,7 @@ void CIoLoop_Iocp::fp_DispatchPoll(CIocpPollOp *_pOp, umint &_nReported)
 	if (Events != NSys::EIoLoopEvent::mc_None)
 		fp_DispatchReadiness(pRegistration, Events, 0, _nReported);
 
+	fp_RetryStuckRecv(pRegistration);
 	fp_UpdatePoll(pRegistration, _nReported);
 }
 

@@ -1258,6 +1258,7 @@ void CWindowsSocketContext::f_StartSocket(CWindowsSocket *_pSocket)
 	NSys::CIoLoopRegisterOptions RegisterOptions;
 	RegisterOptions.m_bReadinessOnly = _pSocket->m_bInheritable;
 	RegisterOptions.m_bInheritedHandle = _pSocket->m_bFromInherit;
+	RegisterOptions.m_bUnixSocket = _pSocket->m_AddressType == ENetAddressType_Unix;
 
 	// Decide release semantics before publishing registration: its callback can immediately activate completion I/O.
 	// Apply SO_SNDBUF only on the first completion send so readiness handshakes retain buffering.

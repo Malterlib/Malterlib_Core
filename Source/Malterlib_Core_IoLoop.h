@@ -128,6 +128,7 @@ namespace NMib::NSys
 		bool m_bSendCompletesOnAck = false; // No kernel send buffer: acceptance reports completion, peer acknowledgement releases buffers.
 		bool m_bWaitableHandle = false;     // Windows synchronization object: report mc_Read once per request when signaled.
 		bool m_bMachPort = false;           // macOS Mach port receive right as the handle. Arrivals can share one mc_Read, so drain the port. Refused elsewhere.
+		bool m_bUnixSocket = false;         // Windows does not complete every receive on a Unix socket after the peer has closed.
 	};
 
 	// Registration and submission may run on any thread. Callbacks and deregistration continuations run synchronously on the driving thread.
