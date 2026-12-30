@@ -572,6 +572,7 @@ struct CPOSIXFile
 	virtual void f_Delete() = 0;
 
 	int m_BSDFile;
+	bool m_bLocked = false;
 };
 
 template <typename t_CStr, typename t_CAllocator>
@@ -694,6 +695,13 @@ namespace
 	void fg_SetBSDFileAttributes(int _iFile, mode_t _DefaultMode, NMib::NFile::EFileAttrib _Attributes, ch8 const *_pFileName);
 }
 uint32 fg_MalterlibAttributesToMode(NMib::NFile::EFileAttrib _Attributes, uint32 _Mode = 0644);
+
+bool fg_ShouldLockFile(NMib::NFile::EFileOpen _OpenFlags)
+{
+	using namespace NMib::NFile;
+
+	return (_OpenFlags & (EFileOpen_Read | EFileOpen_Write)) && !(_OpenFlags & EFileOpen_ShareBypass);
+}
 
 int fg_GetUnixOpenFlags()
 {
@@ -911,7 +919,7 @@ int fg_OpenHelperBSDFile(tf_CStr const &_FileName, NMib::NFile::EFileOpen _OpenF
 	}
 #endif
 
-	if ((_OpenFlags & (EFileOpen_Read | EFileOpen_Write)) && !(_OpenFlags & EFileOpen_ShareBypass))
+	if (fg_ShouldLockFile(_OpenFlags))
 	{
 		int LockFlags = 0;
 		if ((_OpenFlags & (NMib::NFile::EFileOpen_ShareRead | NMib::NFile::EFileOpen_ShareWrite)))
@@ -973,6 +981,7 @@ void *fg_OpenHelper(tf_CStr const &_FileName, NMib::NFile::EFileOpen _OpenFlags,
 
 	NStorage::TCUniquePointer<TCPOSIXFileImp<tf_CFileStr, typename tf_CFileStr::CAllocator>, typename tf_CFileStr::CAllocator> pNewFile = fg_Construct(PosixFileName);
 	pNewFile->m_BSDFile = iFile;
+	pNewFile->m_bLocked = fg_ShouldLockFile(_OpenFlags);
 	return pNewFile.f_Detach();
 }
 
@@ -1126,6 +1135,11 @@ void NSys::NFile::fg_Close(void *_pFile)
 			pFile->f_Delete();
 		}
 	;
+
+	// On macOS and Linux, a concurrent posix_spawn can keep an exclusive lock alive after close even with O_CLOEXEC.
+	// An immediate reopen can then fail to acquire a shared lock.
+	if (pFile->m_bLocked)
+		flock(pFile->m_BSDFile, LOCK_UN);
 
 	int ErrNo = close(pFile->m_BSDFile);
 	if (ErrNo)
