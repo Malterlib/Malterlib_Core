@@ -1,0 +1,93 @@
+// Copyright © Unbroken AB
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+Property
+{
+	MalterlibCodeSigning_Executable: string? // User(Code Signing Debug)="/opt/Deploy/Malterlib_Cloud/MalterlibCloud": Path to MalterlibCloud for local signing
+	MalterlibCodeSigning_ToolName: string? = "MalterlibCloud"
+
+	MalterlibCodeSigning_Command: string = "false"
+	MalterlibCodeSigning_Command MalterlibCodeSigning_Executable->f_ScriptNativeEscapedPath()
+	{
+		!MalterlibCodeSigning_Executable undefined
+	}
+	MalterlibCodeSigning_Command `@(MalterlibBuildServerCommandPrefix)MTool BuildServerTool Tool=@(MalterlibCodeSigning_ToolName)`
+	{
+		&
+		{
+			MalterlibBuildServerBuild true
+			!MalterlibCodeSigning_ToolName undefined
+		}
+	}
+}
+
+Property
+{
+	MalterlibCodeSigning_SignOutputs: bool = false // User(Code Signing Debug)=true: With Ninja or Xcode, write a .signature.json file beside the signed file or macOS app bundle
+
+	MalterlibCodeSigning_Host: string? // User(Code Signing Debug)="host-id": Host ID of the code signing manager to contact
+	MalterlibCodeSigning_Authority: string? // User(Code Signing Debug)="authority": Name of the authority that issued the signing certificate
+	MalterlibCodeSigning_SigningCert: string? // User(Code Signing Debug)="signing-cert": Signing certificate name within the selected authority
+
+	// Executable targets default to MalterlibFinalModuleDestination. For a macOS app this is the bundle.
+	// Ninja and Xcode track MalterlibPostBuildScriptInputs. List each externally produced file there, since
+	// editing a file inside a directory can leave the directory timestamp unchanged.
+	// Signing a file adds a signature beside it. Sign a directory last so its manifest includes those signatures.
+	// Keep new signatures outside bundles that already have an OS signature.
+	MalterlibCodeSigning_Files: [string] = []
+	MalterlibCodeSigning_Files =+ MalterlibFinalModuleDestination
+	{
+		&
+		{
+			MalterlibCodeSigning_SignOutputs true
+			TargetIsExecutable true
+		}
+	}
+}
+
+Property
+{
+	MalterlibCodeSigning_HostOption: string = ""
+	MalterlibCodeSigning_HostOption ` --host @(MalterlibCodeSigning_Host->f_ScriptNativeEscapedPath())`
+	{
+		!MalterlibCodeSigning_Host undefined
+	}
+
+	MalterlibCodeSigning_AuthorityOption: string = ""
+	MalterlibCodeSigning_AuthorityOption ` --authority @(MalterlibCodeSigning_Authority->f_ScriptNativeEscapedPath())`
+	{
+		!MalterlibCodeSigning_Authority undefined
+	}
+
+	MalterlibCodeSigning_SigningCertOption: string = ""
+	MalterlibCodeSigning_SigningCertOption ` --signing-cert @(MalterlibCodeSigning_SigningCert->f_ScriptNativeEscapedPath())`
+	{
+		!MalterlibCodeSigning_SigningCert undefined
+	}
+
+	// BuildServerTool can copy back the temporary signature file only if it exists before the command runs.
+	// Remove the old signature first so it cannot be mistaken for the result of this attempt.
+	MalterlibCodeSigning_FileTemplate function(string _File) string = ""
+	MalterlibCodeSigning_FileTemplate =+	`echo Sign build output:\r\n`\
+											`echo @(MalterlibCodeSigning_Command) --code-signing-manager-sign-files --no-self-update-check --input @(_File->f_ScriptNativeEscapedPath()) --output @(`@(_File).signature.json.tmp`->f_ScriptNativeEscapedPath())@(MalterlibCodeSigning_HostOption)@(MalterlibCodeSigning_AuthorityOption)@(MalterlibCodeSigning_SigningCertOption)\r\n`\
+											`rm -f @(`@(_File).signature.json`->f_ScriptNativeEscapedPath())\r\n`\
+											`: > @(`@(_File).signature.json.tmp`->f_ScriptNativeEscapedPath())\r\n`\
+											`@(MalterlibCodeSigning_Command) --code-signing-manager-sign-files --no-self-update-check --input @(_File->f_ScriptNativeEscapedPath()) --output @(`@(_File).signature.json.tmp`->f_ScriptNativeEscapedPath())@(MalterlibCodeSigning_HostOption)@(MalterlibCodeSigning_AuthorityOption)@(MalterlibCodeSigning_SigningCertOption) || exit 1\r\n`\
+											`[ -s @(`@(_File).signature.json.tmp`->f_ScriptNativeEscapedPath()) ] || { echo "Error: Missing or empty signature file"; exit 1; }\r\n`\
+											`mv -f @(`@(_File).signature.json.tmp`->f_ScriptNativeEscapedPath()) @(`@(_File).signature.json`->f_ScriptNativeEscapedPath())\r\n`
+
+	MalterlibCodeSigning_Contents: string?
+	MalterlibCodeSigning_Contents MalterlibCodeSigning_Files->Unique()->ForEach(&MalterlibCodeSigning_FileTemplate)
+	{
+		&
+		{
+			MalterlibCodeSigning_SignOutputs true
+			!MalterlibHostToolsBuildSystem true
+			!MalterlibCodeSigning_Files []
+		}
+	}
+
+	MalterlibCodeSigning_SignatureFileTemplate function(string _File) [string] = []
+	MalterlibCodeSigning_SignatureFileTemplate =+ `@(_File).signature.json`
+	MalterlibCodeSigning_SignatureFiles: [string] = MalterlibCodeSigning_Files->Unique()->ForEach(&MalterlibCodeSigning_SignatureFileTemplate)
+}

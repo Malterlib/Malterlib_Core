@@ -6383,6 +6383,11 @@ Target
 		}
 	}
 
+	PostBuildScriptOutputs += MalterlibCodeSigning_SignatureFiles
+	{
+		!MalterlibCodeSigning_Contents undefined
+	}
+
 	PostBuildScriptOutputs += [`@(MalterlibOriginalModuleDestination).dSYM`, `@(MalterlibOriginalModuleDestination).dSYM/Contents/Resources/DWARF/@(Target:Target.FileName)`]
 	{
 		&
@@ -7249,6 +7254,12 @@ Target
 	PostBuildScript =+ MalterlibPostBuildScript_Signed
 	{
 		!MalterlibPostBuildScript_Signed undefined
+	}
+
+	// Both OS signing and MalterlibPostBuildScript_Signed can change the bytes the signature must cover.
+	PostBuildScript =+ MalterlibCodeSigning_Contents
+	{
+		!MalterlibCodeSigning_Contents undefined
 	}
 
 	PostBuildScript =+	`echo Deploy Symbols:\r\n`\

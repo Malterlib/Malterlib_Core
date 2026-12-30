@@ -39,6 +39,7 @@ Import "Shared_Property.MSettings"
 Import "Shared_Compile.MSettings"
 Import "Shared_Workspace.MSettings"
 Import "Shared_Target.MSettings"
+Import "Shared_CodeSigning.MSettings"
 Import "Shared_Import.MSettings"
 Import "Shared_WindowsSetup.MSettings"
 
