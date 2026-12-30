@@ -30,6 +30,13 @@ namespace NMib::NPlatform
 	void fg_EnsureEndSessionReporting();
 	void fg_SetEndSessionHandler(void (*_fHandler)());
 
+	bool fg_SetConsoleStopHandler(void (*_fHandler)() noexcept);
+	void fg_InstallConsoleStopHandling();
+	void fg_KeepConsoleStopForHandler();
+	void fg_EndOnConsoleStop();
+	void fg_OnConsoleControlThreadDetached();
+	void fg_FinishConsoleStopHandling();
+
 	bool fg_SetPosixDeleteDisposition(HANDLE _pFile);
 	bool fg_GetUniqueFileIdentifier(HANDLE _pFile, NMib::NFile::CUniqueFileIdentifier &o_Identifier);
 }

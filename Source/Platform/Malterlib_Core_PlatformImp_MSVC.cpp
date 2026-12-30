@@ -2659,6 +2659,10 @@ inline_never void fg_InitMalterlibAllInternalComplex(void *_pInstance)
 		}
 	}
 
+	// Windows runs the threads it creates for console events only after the program has loaded, so none of them can come before this.
+	if (!g_bIsDll)
+		NMib::NPlatform::fg_InstallConsoleStopHandling();
+
 	fg_CheckProcessStop();
 
 	fg_Windows_InitCrossModule();
@@ -2874,6 +2878,12 @@ namespace
 
 	void fg_NotifyThreadDetached()
 	{
+		auto ReportControlThread = g_OnScopeExit / []
+			{
+				NMib::NPlatform::fg_OnConsoleControlThreadDetached();
+			}
+		;
+
 		if (g_bThreadLocalContextDestroyed)
 			return;
 
@@ -7630,6 +7640,9 @@ bool g_bAllowInvalidExit = false;
 VOID WINAPI fg_HookExitProcess(__in UINT _ExitCode)
 {
 	//DMibTraceSafe("fg_HookExitProcess {} {}\r\n", _ExitCode, g_bValidExitProcess);
+	if (!g_bIsDll)
+		NMib::NPlatform::fg_FinishConsoleStopHandling();
+
 	fg_GetLocalSys()->f_DestroyThreadSpecific();
 #ifdef DMibDebug
 	fg_DestroyMalterlib();
