@@ -1,4 +1,5 @@
 # Copyright © Unbroken AB
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-command script import "./Malterlib/Debug/Source/Malterlib_LLDB"
+# Resolve the path from the checkout's .lldbinit even when LLDB starts in another directory.
+command source -C Malterlib/Debug/Source/Malterlib_LLDB.lldb
