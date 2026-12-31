@@ -16,6 +16,7 @@ Property
 	MalterlibInstallGitHookHelpers: bool = ((!RunningCI) && (!MalterlibBuildServerBuild)) // User(Repository)=false: Install Malterlib git hook helpers into repositories.
 
 	MalterlibBootstrapVersion: int = 6
+	MalterlibVerifyBinarySignatures: bool = false // Enable first in the checkout that signs the binary repositories, and by default once they have signed manifests.
 	MalterlibBootstrapSigned: bool = false // Require signed bootstrap file lists at release time. Add the roots below first.
 
 	// The roots that signed bootstrap packages are verified with, one PEM certificate per file. mib gets a copy of them once the
@@ -140,6 +141,37 @@ Property
 			}
 		}
 		LfsReleaseStore MalterlibBinaryRepositoriesUseReleaseLFSStore
+		// The bootstrap file list uses a separate detached signature.
+		SignatureVerification {
+			Exclude: [
+				"*.signature.json"
+				, "LICENSE"
+				, ".gitattributes"
+				, "MToolBootstrapPackage.bound.json*"
+			]
+			, Aliases: RepoPlatformFamily->SwitchWithError(
+				"Unsupported platform: "
+				, "macOS", [
+					{Path: "mib", Target: "MTool"}
+					, {Path: "MToolCMake", Target: "MTool"}
+					, {Path: "MToolCTest", Target: "MTool"}
+					, {Path: "DoxygenLibTool/libtool", Target: "../MTool"}
+				]
+				, "Linux", [
+					{Path: "mib", Target: "MTool"}
+					, {Path: "MToolCMake", Target: "MTool"}
+					, {Path: "MToolCTest", Target: "MTool"}
+				]
+				, "Windows", [
+					{Path: "mib.exe", Target: "MTool.exe"}
+					, {Path: "MToolCMake.exe", Target: "MTool.exe"}
+					, {Path: "MToolCTest.exe", Target: "MTool.exe"}
+				]
+			)
+		}
+		{
+			!!MalterlibVerifyBinarySignatures true
+		}
 		Hooks #<"pre-commit"> MalterlibBinaryPreCommitHooks
 		{
 			!!MalterlibInstallGitHookHelpers true

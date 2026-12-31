@@ -1,0 +1,30 @@
+// Copyright © Unbroken AB
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+Type
+{
+	namespace NRepositorySignatureVerification
+	{
+		// Target must match the text stored in the symbolic link exactly.
+		CAlias: {
+			Path: string
+			, Target: string
+		}
+	}
+
+	// Include and Exclude match either the repository-relative path or the file name. Exclude takes precedence.
+	CRepositorySignatureVerification: {
+		Include: [string] = ["*"]
+		, Exclude: [string] = ["*.signature.json"]
+		, Aliases: [type(NRepositorySignatureVerification::CAlias)] = []
+		, RequireTimestamp: bool = true
+		, ProposedManifestPath: string = ".manifest.proposed.json"
+		, ManifestPath: string = ".manifest.json"
+		, SignatureSuffix: string = ".signature.json"
+	}
+}
+
+Repository
+{
+	SignatureVerification: type(CRepositorySignatureVerification)?
+}
