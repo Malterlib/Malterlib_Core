@@ -123,6 +123,8 @@ Repository
 		, "Resources/*.ico"
 	]
 
+	License #<Exclude> =+ "Certificates/*.crt" // Trusted roots
+
 	License #<ReuseAnnotations> =+ [
 		{
 			Path: ["Build/VisualStudio/VSNASM/*"]

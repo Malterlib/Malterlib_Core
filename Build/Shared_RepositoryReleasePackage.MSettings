@@ -11,12 +11,23 @@ Type
 			, Version: int
 		}
 
+		// The CAs are files with one trusted PEM root each. release-package verifies the package with them.
+		CBootstrap: {
+			Version: int
+			, Platform: string
+			, Architecture: string
+			, SignatureCAs: [string]
+			, PostQuantumCAs: [string]
+			, TimestampCAs: [string]
+		}
+
 		CPackage: {
 			PackageName: string
 			, Files: [string]
 			, Compress: bool = true
 			, CompressArguments: [string] = ["-a"]
 			, MTool: type(NRepositoryReleasePackage::CMTool)?
+			, Bootstrap: type(NRepositoryReleasePackage::CBootstrap)?
 		}
 	}
 

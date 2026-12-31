@@ -16,6 +16,16 @@ Property
 	MalterlibInstallGitHookHelpers: bool = ((!RunningCI) && (!MalterlibBuildServerBuild)) // User(Repository)=false: Install Malterlib git hook helpers into repositories.
 
 	MalterlibBootstrapVersion: int = 6
+	MalterlibBootstrapSigned: bool = false // Require signed bootstrap file lists at release time. Add the roots below first.
+
+	// The roots that signed bootstrap packages are verified with, one PEM certificate per file. mib gets a copy of them once the
+	// signed packages are published, and then rejects unsigned ones.
+	MalterlibBootstrapSignatureCAs: [string] = []
+	MalterlibBootstrapPostQuantumCAs: [string] = []
+	MalterlibBootstrapTimestampCAs: [string] = [
+		"Certificates/TimestampDigiCert.crt"->MakeAbsolute()
+		, "Certificates/TimestampSectigo.crt"->MakeAbsolute()
+	]
 
 	MalterlibRootPostCheckoutHooks: [string] = []
 	MalterlibRootPreCommitHooks: [string] = []
@@ -152,6 +162,14 @@ Property
 						)...
 					]
 					, MTool: {File: (RepoPlatformFamily == "Windows") ? "MTool.exe" : "MTool", Version: MalterlibBootstrapVersion}
+					, Bootstrap : MalterlibBootstrapSigned ? {
+						Version: MalterlibBootstrapVersion
+						, Platform: RepoPlatformFamily
+						, Architecture: RepoArchitecture
+						, SignatureCAs: MalterlibBootstrapSignatureCAs
+						, PostQuantumCAs: MalterlibBootstrapPostQuantumCAs
+						, TimestampCAs: MalterlibBootstrapTimestampCAs
+					} : undefined
 				}
 			]
 		}
