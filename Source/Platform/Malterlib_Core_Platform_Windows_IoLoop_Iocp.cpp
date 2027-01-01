@@ -696,6 +696,8 @@ void CIoLoop_Iocp::fp_ProcessChanges(umint &_nReported)
 				mp_pIo->f_Trace("register", pRegistration->m_pToken, Change.m_Handle, uint32(pRegistration->m_EventMask));
 #endif
 
+			pRegistration->m_bRegistered = true;
+
 			int Error = 0;
 
 			// Waitable handles use wait packets rather than AFD polling or direct port association.
@@ -744,6 +746,25 @@ void CIoLoop_Iocp::fp_ProcessPendingOps(umint &_nReported)
 	{
 		DMibLock(mp_IoOpLock);
 		IoOps = fg_Move(mp_PendingIoOps);
+	}
+
+	// A socket can be registered and get operations after this pass took its changes. Those operations wait for the pass that registers it, and
+	// the wake of the registration keeps the loop from parking before that.
+	bool bAllRegistered = true;
+	for (CIocpPendingOp *pOp : IoOps)
+		bAllRegistered = bAllRegistered && pOp->m_pRegistration->m_bRegistered;
+
+	if (!bAllRegistered)
+	{
+		NContainer::TCVector<CIocpPendingOp *> Ready;
+		NContainer::TCVector<CIocpPendingOp *> Waiting;
+		for (CIocpPendingOp *pOp : IoOps)
+			(pOp->m_pRegistration->m_bRegistered ? Ready : Waiting).f_InsertLast(pOp);
+		IoOps = fg_Move(Ready);
+
+		DMibLock(mp_IoOpLock);
+		Waiting.f_Insert(fg_Move(mp_PendingIoOps));
+		mp_PendingIoOps = fg_Move(Waiting);
 	}
 
 	for (CIocpPendingOp *pOp : IoOps)

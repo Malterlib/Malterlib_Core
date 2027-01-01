@@ -174,6 +174,7 @@ struct CIocpRegistration : public NMib::NSys::CIoLoopRegistration
 
 	bool m_bCompletionModeRead = false;   // Readiness is disabled independently for directions using completion I/O.
 	bool m_bCompletionModeWrite = false;
+	bool m_bRegistered = false;           // The loop has processed the registration, which can have failed.
 	bool m_bDeregistering = false;
 	bool m_bStreamStarted = false;
 	bool m_bStreamSegmentPending = false; // True exactly while linked in the stream flush queue.
