@@ -13,15 +13,18 @@ source "$DIR/BuildSystemSettings.sh"
 
 echo Copying files
 
-PackageDirectory="$TempDirectory/Package"
+# Files of an earlier build must not get into the package, and deployments can run at the same time.
+TempDirectory="$(mktemp -d "$TempDirectory/Deploy.XXXXXX")/"
+trap 'rm -rf "$TempDirectory"' EXIT
+PackageDirectory="${TempDirectory}Package"
 
 MTool BuildServerGet "Source=$1" "DestinationDir=$PackageDirectory"
 
 pushd "$PackageDirectory"
 
-tar -czf "$TempDirectory/$2.tar.gz" .
+tar -czf "${TempDirectory}$2.tar.gz" .
 
-UploadToVersionManagerWithInfo "$TempDirectory/$2.tar.gz" "$2" All
+UploadToVersionManagerWithInfo "${TempDirectory}$2.tar.gz" "$2" All
 
 popd
 
