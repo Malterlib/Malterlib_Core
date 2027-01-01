@@ -194,6 +194,9 @@ namespace NMib
 
 		CMibCodeAddress fg_System_GetStackTrace(aint _iDepth);
 		umint fg_System_GetStackTrace(CMibCodeAddress *_pStack, umint _nMaxDepth);
+#ifdef DPlatformFamily_Linux
+		umint fg_System_GetStackTraceFast(CMibCodeAddress *_pStack, umint _nMaxDepth);
+#endif
 		void fg_Debug_GenerateCrashDump(NMib::NStr::CStr const &_Message, NMib::NStr::CStr const &_ExtraLog, NContainer::TCVector<NMib::NStr::CStr> &_GeneratedLogs, bool _bDisplayGUI);
 		void fg_Debug_GenerateMemoryDump
 			(

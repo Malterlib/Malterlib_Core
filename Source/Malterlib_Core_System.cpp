@@ -94,7 +94,11 @@ namespace NMib
 
 	bool fg_SystemThreadLocalWasCreated()
 	{
-		return NPrivate::g_SubSystem_SystemThreadLocal.f_WasCreated() && NPrivate::g_SubSystem_SystemThreadLocal.f_GetUnsafe()->m_ThreadLocal.f_TryGet();
+		if (!NPrivate::g_SubSystem_SystemThreadLocal.f_WasCreated())
+			return false;
+
+		// Unlike f_TryGet, this also works on threads without any Malterlib thread locals.
+		return NSys::fg_Thread_GetLocal(NPrivate::g_SubSystem_SystemThreadLocal.f_GetUnsafe()->m_ThreadLocal.m_ThreadLocalLocal) != nullptr;
 	}
 
 	namespace NConcurrency
