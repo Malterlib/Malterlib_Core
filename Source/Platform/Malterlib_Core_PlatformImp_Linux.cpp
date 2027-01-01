@@ -902,6 +902,111 @@ inline_never umint NSys::fg_System_GetStackTrace(CMibCodeAddress *_pStack, umint
 #endif
 }
 
+#if DArchitecture_arm64 || DMibConfig_FramePointers
+namespace
+{
+	bool fg_GetStackBounds(NSys::CStackBounds &o_Bounds)
+	{
+		if (!fg_SystemThreadLocalWasCreated())
+			return false;
+
+		NSys::CStackBounds &Bounds = fg_SystemThreadLocal().m_StackBounds;
+		if (Bounds.m_State == NSys::EStackBoundsState::mc_Unknown)
+		{
+			Bounds.m_State = NSys::EStackBoundsState::mc_Querying; // The query allocates memory, which can capture a stack
+
+			pthread_attr_t Attributes;
+			if (pthread_getattr_np(pthread_self(), &Attributes) == 0)
+			{
+				void *pStart = nullptr;
+				size_t Size = 0;
+				bool bHasStack = pthread_attr_getstack(&Attributes, &pStart, &Size) == 0;
+				pthread_attr_destroy(&Attributes);
+
+				if (bHasStack)
+				{
+					Bounds.m_Start = (umint)pStart;
+					Bounds.m_End = Bounds.m_Start + Size;
+				}
+			}
+
+			Bounds.m_State = Bounds.m_End ? NSys::EStackBoundsState::mc_Known : NSys::EStackBoundsState::mc_Unavailable;
+		}
+
+		o_Bounds = Bounds;
+
+		return Bounds.m_State == NSys::EStackBoundsState::mc_Known;
+	}
+}
+#endif
+
+// For diagnostics that capture stacks all the time. Follows the frame pointers, which takes a small part of the time the unwinder needs, but
+// misses the callers of code that was compiled without them, such as system libraries. Returns at most 256 frames.
+// Crash reports need fg_System_GetStackTrace.
+__attribute__((no_sanitize("address", "thread"))) inline_never umint NSys::fg_System_GetStackTraceFast(CMibCodeAddress *_pStack, umint _nMaxDepth)
+{
+	if (_nMaxDepth == 0 || !g_bCanStackTrace) // The query for the bounds of the stack uses malloc
+		return 0;
+
+	constexpr umint c_nMaxFrames = 256;
+	umint nMaxFrames = fg_Min(_nMaxDepth, c_nMaxFrames);
+
+#if DArchitecture_arm64 || DMibConfig_FramePointers
+	struct CFrame
+	{
+		CFrame const *m_pCaller;
+		void *m_pReturnAddress;
+	};
+
+	CFrame const *pFrame = (CFrame const *)__builtin_frame_address(0);
+
+	NSys::CStackBounds Bounds;
+	auto fIsOnStack = [&Bounds](CFrame const *_pFrame)
+		{
+			umint Address = (umint)_pFrame;
+			return Address >= Bounds.m_Start && Address < Bounds.m_End && Bounds.m_End - Address >= sizeof(CFrame) && Address % alignof(CFrame) == 0;
+		}
+	;
+
+	// Signal handlers can run on a stack of their own.
+	if (fg_GetStackBounds(Bounds) && fIsOnStack(pFrame))
+	{
+		umint nAdded = 0;
+		_pStack[nAdded++] = (CMibCodeAddress)&NSys::fg_System_GetStackTraceFast; // As the unwinder, which starts with the function that captures
+
+		while (nAdded < nMaxFrames)
+		{
+			void *pReturnAddress = pFrame->m_pReturnAddress;
+#	if DArchitecture_arm64
+			register void * pSigned __asm__("x30") = pReturnAddress;
+			__asm__("hint #7" : "+r"(pSigned)); // xpaclri removes the signature of pointer authentication
+			pReturnAddress = pSigned;
+#	endif
+			if (!pReturnAddress)
+				break;
+
+			_pStack[nAdded++] = (CMibCodeAddress)pReturnAddress;
+
+			CFrame const *pCaller = pFrame->m_pCaller;
+			if (pCaller <= pFrame || !fIsOnStack(pCaller))
+				break;
+
+			pFrame = pCaller;
+		}
+
+		return nAdded;
+	}
+#endif
+
+	// Without the frame of fg_System_GetStackTrace, so that the callers have the same indices with both ways.
+	CMibCodeAddress Stack[c_nMaxFrames + 1];
+	umint nStack = fg_System_GetStackTrace(Stack, nMaxFrames + 1);
+	for (umint iFrame = 1; iFrame < nStack; ++iFrame)
+		_pStack[iFrame - 1] = Stack[iFrame];
+
+	return nStack ? nStack - 1 : 0;
+}
+
 inline_never CMibCodeAddress NSys::fg_System_GetStackTrace(aint _iDepth)
 {
 	if (_iDepth > 255)

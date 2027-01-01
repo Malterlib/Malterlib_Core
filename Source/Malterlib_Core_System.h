@@ -75,6 +75,23 @@ namespace NMib
 	namespace NSys
 	{
 		struct ICIoLoop;
+
+#ifdef DPlatformFamily_Linux
+		enum class EStackBoundsState : uint8
+		{
+			mc_Unknown
+			, mc_Querying
+			, mc_Known
+			, mc_Unavailable
+		};
+
+		struct CStackBounds
+		{
+			umint m_Start = 0;
+			umint m_End = 0;
+			EStackBoundsState m_State = EStackBoundsState::mc_Unknown;
+		};
+#endif
 	}
 
 	struct CSystemThreadLocal
@@ -88,6 +105,10 @@ namespace NMib
 #endif
 		CPromiseThreadLocal m_PromiseThreadLocal;
 		DMibListLinkDS_List(CCrossActorCallStateScope, m_Link) m_CrossActorStateScopes;
+
+#ifdef DPlatformFamily_Linux
+		NSys::CStackBounds m_StackBounds; // Queried by the first call of NSys::fg_System_GetStackTraceFast
+#endif
 
 #if DMibEnableSafeCheck > 0
 		bool m_bDispatchWithReturnIsIndirection = false;
